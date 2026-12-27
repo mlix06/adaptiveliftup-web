@@ -21,3 +21,4 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 2px;
 header{display:flex;align-items:center;gap:10px}header b{color:#5b8cff}.logo{width:40px;height:24px;fill:#fff}
 .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 nav span .ico{display:inline-block}
+.logo,.ico{background:none;border-radius:0;flex:none}
