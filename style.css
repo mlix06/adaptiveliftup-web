@@ -1,0 +1,20 @@
+:root{--f:#eef1f6;--c:#fff;--t:#14213d;--l:#c9d0de;--a:#1f5fd1;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--f:#101a33;--c:#192647;--t:#f3f5fa;--l:#34446d;--a:#ffc53d;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:17px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:440px;margin:auto;padding:20px}label{display:block;margin:12px 0}
+input,select,button{width:100%;min-height:46px;font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:8px;padding:10px;margin-top:4px}
+.l{border-bottom:1px solid var(--l);padding:10px 0}.l button{width:auto;min-height:36px;padding:4px 10px}svg{width:100%;background:var(--c);border-radius:8px}
+.corps{display:flex;justify-content:center;gap:12px}.corps svg{width:40%;background:none}.corps .peau{fill:var(--l)}.corps .muscle{fill:var(--c)}.corps .actif{fill:#e0262f}.corps text{fill:var(--t);font-size:11px;text-anchor:middle}#chrono{font-size:6rem;text-align:center}
+.go{background:var(--a);color:var(--f);border:0;font-weight:700}
+
+header{background:#14213d;color:#fff;padding:14px 20px;font-weight:700;font-size:1.2rem}
+main{max-width:760px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--c);border-top:1px solid var(--l);padding-bottom:env(safe-area-inset-bottom)}
+nav:empty,.joue nav{display:none}
+nav button{border:0;margin:0;font-size:.75rem}nav span{display:block;font-size:1.3rem}nav .on{color:var(--a);font-weight:700}
+body{padding-bottom:90px}
+.carte{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:12px;margin:10px 0}
+.cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.cartes .carte{margin:0}.cartes b{display:block;font-size:1.6rem}.cartes small{display:block}
+.periodes{display:flex;gap:6px}.periodes button{min-height:36px;padding:4px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 2px;border-bottom:1px solid var(--l);font-size:.9rem}
+@media(min-width:760px){body{padding:0}nav{top:54px;right:auto;width:200px;flex-direction:column;justify-content:flex-start;border-top:0;border-right:1px solid var(--l)}nav button{text-align:left;font-size:1rem}nav span{display:inline;margin-right:8px}nav:not(:empty)~main{margin-left:220px}.joue nav~main{margin:auto}}
