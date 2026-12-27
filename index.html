@@ -5,13 +5,14 @@
 *{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:17px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 main{max-width:440px;margin:auto;padding:20px}label{display:block;margin:12px 0}
 input,select,button{width:100%;min-height:46px;font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:8px;padding:10px;margin-top:4px}
+.l{border-bottom:1px solid var(--l);padding:10px 0}.l button{width:auto;min-height:36px;padding:4px 10px}svg{width:100%;background:var(--c);border-radius:8px}
 .go{background:var(--a);color:var(--f);border:0;font-weight:700}
 </style></head><body><main><h1>AdaptiveLiftUp</h1><div id="vue">…</div><p id="msg" role="status"></p></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.1/dist/umd/supabase.js"></script>
 <script>
 const db=supabase.createClient('https://ljmcptotesiojwdihovq.supabase.co','sb_publishable_B_19u_5JCiCGNKiUBHQjgA_MUkR9aYo');
-const T={fr:{email:'E-mail',password:'Mot de passe',signin:'Se connecter',signup:'Créer un compte',forgot:'Mot de passe oublié',check:'Vérifie ta boîte e-mail.',newpass:'Nouveau mot de passe',save:'Enregistrer',saved:'Profil enregistré.',signout:'Se déconnecter',profile:'Mon profil',firstname:'Prénom',lastname:'Nom',birthdate:'Date de naissance',sex:'Sexe',male:'Homme',female:'Femme',level:'Niveau',beginner:'Débutant',intermediate:'Intermédiaire',advanced:'Avancé',goal:'Objectif',weight_loss:'Perte de poids',muscle_gain:'Prise de muscle',strength:'Force',endurance:'Endurance',recomposition:'Recomposition corporelle',maintenance:'Maintien',language:'Langue',fill:'Saisis ton e-mail et un mot de passe de 8 caractères minimum.'},
-en:{email:'Email',password:'Password',signin:'Sign in',signup:'Create account',forgot:'Forgot password',check:'Check your inbox.',newpass:'New password',save:'Save',saved:'Profile saved.',signout:'Sign out',profile:'My profile',firstname:'First name',lastname:'Last name',birthdate:'Birth date',sex:'Sex',male:'Male',female:'Female',level:'Level',beginner:'Beginner',intermediate:'Intermediate',advanced:'Advanced',goal:'Goal',weight_loss:'Weight loss',muscle_gain:'Muscle gain',strength:'Strength',endurance:'Endurance',recomposition:'Body recomposition',maintenance:'Maintenance',language:'Language',fill:'Enter your email and a password of at least 8 characters.'}};
+const T={fr:{measures:'Mensurations',measured_at:'Date',weight:'Poids (kg)',height:'Taille (cm)',waist:'Tour de taille (cm)',hips:'Hanches (cm)',chest:'Poitrine (cm)',arm_right:'Bras droit (cm)',arm_left:'Bras gauche (cm)',thigh_right:'Cuisse droite (cm)',thigh_left:'Cuisse gauche (cm)',calf_right:'Mollet droit (cm)',calf_left:'Mollet gauche (cm)',history:'Historique',none:'Aucune mesure pour l’instant.',del:'Supprimer',sure:'Supprimer cette mesure ?',bmi:'IMC',bmi_note:'L’IMC est un repère général, il ne mesure pas la composition corporelle.',need:'Saisis au moins une mesure.',email:'E-mail',password:'Mot de passe',signin:'Se connecter',signup:'Créer un compte',forgot:'Mot de passe oublié',check:'Vérifie ta boîte e-mail.',newpass:'Nouveau mot de passe',save:'Enregistrer',saved:'Profil enregistré.',signout:'Se déconnecter',profile:'Mon profil',firstname:'Prénom',lastname:'Nom',birthdate:'Date de naissance',sex:'Sexe',male:'Homme',female:'Femme',level:'Niveau',beginner:'Débutant',intermediate:'Intermédiaire',advanced:'Avancé',goal:'Objectif',weight_loss:'Perte de poids',muscle_gain:'Prise de muscle',strength:'Force',endurance:'Endurance',recomposition:'Recomposition corporelle',maintenance:'Maintien',language:'Langue',fill:'Saisis ton e-mail et un mot de passe de 8 caractères minimum.'},
+en:{measures:'Measurements',measured_at:'Date',weight:'Weight (kg)',height:'Height (cm)',waist:'Waist (cm)',hips:'Hips (cm)',chest:'Chest (cm)',arm_right:'Right arm (cm)',arm_left:'Left arm (cm)',thigh_right:'Right thigh (cm)',thigh_left:'Left thigh (cm)',calf_right:'Right calf (cm)',calf_left:'Left calf (cm)',history:'History',none:'No measurement yet.',del:'Delete',sure:'Delete this measurement?',bmi:'BMI',bmi_note:'BMI is a general indicator, not a measure of body composition.',need:'Enter at least one measurement.',email:'Email',password:'Password',signin:'Sign in',signup:'Create account',forgot:'Forgot password',check:'Check your inbox.',newpass:'New password',save:'Save',saved:'Profile saved.',signout:'Sign out',profile:'My profile',firstname:'First name',lastname:'Last name',birthdate:'Birth date',sex:'Sex',male:'Male',female:'Female',level:'Level',beginner:'Beginner',intermediate:'Intermediate',advanced:'Advanced',goal:'Goal',weight_loss:'Weight loss',muscle_gain:'Muscle gain',strength:'Strength',endurance:'Endurance',recomposition:'Body recomposition',maintenance:'Maintenance',language:'Language',fill:'Enter your email and a password of at least 8 characters.'}};
 let lang=localStorage.getItem('lang')||(navigator.language.startsWith('en')?'en':'fr'),user=null,recup=false;
 const $=id=>document.getElementById(id),t=k=>T[lang][k],msg=m=>$('msg').textContent=m||'',here=location.origin+location.pathname;
 const champ=(k,type,v='')=>`<label>${t(k)}<input id="${k}" type="${type}"></label>`;
@@ -33,11 +34,29 @@ async function profil(){
 const{data,error}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
 if(error)return msg(error.message);
 if(data)langue(data.language);
-$('vue').innerHTML=`<h2>${t('profile')}</h2>`+champ('firstname','text')+champ('lastname','text')+champ('birthdate','date')+choix('sex',['male','female'])+choix('level',['beginner','intermediate','advanced'])+choix('goal',['weight_loss','muscle_gain','strength','endurance','recomposition','maintenance'])+`<label>${t('language')}<select id="language"><option value="fr">Français</option><option value="en">English</option></select></label><button class="go" id="save">${t('save')}</button><button id="out">${t('signout')}</button>`;
+$('vue').innerHTML=`<button id="mes">${t('measures')} →</button><h2>${t('profile')}</h2>`+champ('firstname','text')+champ('lastname','text')+champ('birthdate','date')+choix('sex',['male','female'])+choix('level',['beginner','intermediate','advanced'])+choix('goal',['weight_loss','muscle_gain','strength','endurance','recomposition','maintenance'])+`<label>${t('language')}<select id="language"><option value="fr">Français</option><option value="en">English</option></select></label><button class="go" id="save">${t('save')}</button><button id="out">${t('signout')}</button>`;
 CH.forEach(k=>$(k).value=(data&&data[k])||(k==='language'?lang:''));
 $('save').onclick=async()=>{const row={id:user.id};CH.forEach(k=>row[k]=$(k).value||null);
 const{error}=await db.from('profiles').upsert(row);if(error)return msg(error.message);langue(row.language);await profil();msg(t('saved'))};
+$('mes').onclick=()=>{msg();mesures()};
 $('out').onclick=()=>db.auth.signOut()}
+const M=['weight','height','waist','hips','chest','arm_right','arm_left','thigh_right','thigh_left','calf_right','calf_left'];
+async function mesures(){
+const{data,error}=await db.from('measurements').select('*').order('measured_at',{ascending:false}).order('id',{ascending:false});
+if(error)return msg(error.message);
+const der=k=>{const r=data.find(x=>x[k]!=null);return r?r[k]:null},p=der('weight'),ta=der('height');
+const pts=data.filter(x=>x.weight!=null).slice(0,30).reverse();
+let g='';
+if(pts.length>1){const v=pts.map(x=>+x.weight),min=Math.min(...v),max=Math.max(...v),e=max-min||1;
+g=`<svg viewBox="0 0 300 120" role="img" aria-label="${t('weight')}"><polyline fill="none" stroke="var(--a)" stroke-width="3" points="${v.map((y,i)=>`${10+i*280/(v.length-1)},${95-(y-min)*70/e}`).join(' ')}"/><g fill="var(--t)" font-size="11"><text x="8" y="14">${max} kg</text><text x="8" y="114">${min} kg</text></g></svg>`}
+const jour=new Date().toLocaleDateString('sv-SE');
+$('vue').innerHTML=`<button id="back">← ${t('profile')}</button><h2>${t('measures')}</h2>`+(p&&ta?`<p><b>${p} kg, ${t('bmi')} ${(p/(ta/100)**2).toFixed(1)}</b><br><small>${t('bmi_note')}</small></p>`:'')+g+champ('measured_at','date')+M.map(k=>champ(k,'number')).join('')+`<button class="go" id="add">${t('save')}</button><h3>${t('history')}</h3>`+(data.length?data.map(r=>`<div class="l"><b>${r.measured_at}</b><br>${M.filter(k=>r[k]!=null).map(k=>`${t(k)} : ${r[k]}`).join('<br>')}<br><button data-id="${r.id}">${t('del')}</button></div>`).join(''):`<p>${t('none')}</p>`);
+$('measured_at').value=jour;M.forEach(k=>{$(k).step='0.1';$(k).min='0';$(k).inputMode='decimal'});if(ta)$('height').value=ta;
+$('back').onclick=()=>{msg();profil()};
+$('add').onclick=async()=>{const row={measured_at:$('measured_at').value||jour};M.forEach(k=>{if(+$(k).value>0)row[k]=+$(k).value});
+if(!M.some(k=>k!=='height'&&row[k]))return msg(t('need'));
+$('add').disabled=true;const{error}=await db.from('measurements').insert(row);if(error){$('add').disabled=false;return msg(error.message)}msg();mesures()};
+document.querySelectorAll('[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm(t('sure')))return;const{error}=await db.from('measurements').delete().eq('id',b.dataset.id);if(error)return msg(error.message);mesures()})}
 let vu;
 db.auth.onAuthStateChange((ev,session)=>setTimeout(()=>{
 user=session&&session.user;if(ev==='PASSWORD_RECOVERY')recup=true;
