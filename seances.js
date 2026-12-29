@@ -1,6 +1,7 @@
 const EQ=['bodyweight','dumbbells','bands','pullup_bar','machines'];
-Object.assign(T.fr,{style:'Style',zone:'Zone',duration:'Durée (min)',format:'Format',strength:'Force',conditioning:'Conditionnement',hybrid:'Hybride',calisthenics:'Calisthénie et isométrie',full:'Corps entier',upper:'Haut du corps',lower:'Bas du corps',push:'Push',pull:'Pull',legs:'Jambes',core:'Abdos',cardio:'Cardio',emom:'EMOM',amrap:'AMRAP',tabata:'Tabata',circuit:'Circuit',classic:'Séries classiques',category:'Catégorie',unit:'Mesure',seconds:'Secondes',gen:'Générer ma séance',swap:'Changer',warmup:'Échauffement',cool:'Retour au calme',rest:'Repos',next:'Ensuite',pause:'Pause',resume:'Reprendre',skip:'Passer',round:'+1 tour',rounds:'tours',empty:'Aucun exercice ne correspond : ajoute du matériel ou change de zone.',auto:'Chaque série est comptée réussie, sauf si tu touches « Ratée ».',warmtxt:'Marche ou trottine, mobilise épaules, hanches et poignets, puis fais quelques répétitions faciles des exercices prévus.',cooltxt:'Respire calmement et étire doucement les muscles travaillés.'});
-Object.assign(T.en,{style:'Style',zone:'Area',duration:'Duration (min)',format:'Format',strength:'Strength',conditioning:'Conditioning',hybrid:'Hybrid',calisthenics:'Calisthenics and isometrics',full:'Full body',upper:'Upper body',lower:'Lower body',push:'Push',pull:'Pull',legs:'Legs',core:'Core',cardio:'Cardio',emom:'EMOM',amrap:'AMRAP',tabata:'Tabata',circuit:'Circuit',classic:'Classic sets',category:'Category',unit:'Measure',seconds:'Seconds',gen:'Generate my workout',swap:'Swap',warmup:'Warm-up',cool:'Cool-down',rest:'Rest',next:'Next',pause:'Pause',resume:'Resume',skip:'Skip',round:'+1 round',rounds:'rounds',empty:'No matching exercise: add equipment or change area.',auto:'Each set counts as done unless you tap “Missed”.',warmtxt:'Walk or jog, mobilise shoulders, hips and wrists, then do a few easy reps of the planned exercises.',cooltxt:'Breathe calmly and gently stretch the muscles you used.'});
+const BANDES=[5,10,15,20,20,25,25];
+Object.assign(T.fr,{elastics:'Élastiques utilisés',style:'Style',zone:'Zone',duration:'Durée (min)',format:'Format',strength:'Force',conditioning:'Conditionnement',hybrid:'Hybride',calisthenics:'Calisthénie et isométrie',full:'Corps entier',upper:'Haut du corps',lower:'Bas du corps',push:'Push',pull:'Pull',legs:'Jambes',core:'Abdos',cardio:'Cardio',emom:'EMOM',amrap:'AMRAP',tabata:'Tabata',circuit:'Circuit',classic:'Séries classiques',category:'Catégorie',unit:'Mesure',seconds:'Secondes',gen:'Générer ma séance',swap:'Changer',warmup:'Échauffement',cool:'Retour au calme',rest:'Repos',next:'Ensuite',pause:'Pause',resume:'Reprendre',skip:'Passer',round:'+1 tour',rounds:'tours',empty:'Aucun exercice ne correspond : ajoute du matériel ou change de zone.',auto:'Chaque série est comptée réussie, sauf si tu touches « Ratée ».',warmtxt:'Marche ou trottine, mobilise épaules, hanches et poignets, puis fais quelques répétitions faciles des exercices prévus.',cooltxt:'Respire calmement et étire doucement les muscles travaillés.'});
+Object.assign(T.en,{elastics:'Bands used',style:'Style',zone:'Area',duration:'Duration (min)',format:'Format',strength:'Strength',conditioning:'Conditioning',hybrid:'Hybrid',calisthenics:'Calisthenics and isometrics',full:'Full body',upper:'Upper body',lower:'Lower body',push:'Push',pull:'Pull',legs:'Legs',core:'Core',cardio:'Cardio',emom:'EMOM',amrap:'AMRAP',tabata:'Tabata',circuit:'Circuit',classic:'Classic sets',category:'Category',unit:'Measure',seconds:'Seconds',gen:'Generate my workout',swap:'Swap',warmup:'Warm-up',cool:'Cool-down',rest:'Rest',next:'Next',pause:'Pause',resume:'Resume',skip:'Skip',round:'+1 round',rounds:'rounds',empty:'No matching exercise: add equipment or change area.',auto:'Each set counts as done unless you tap “Missed”.',warmtxt:'Walk or jog, mobilise shoulders, hips and wrists, then do a few easy reps of the planned exercises.',cooltxt:'Breathe calmly and gently stretch the muscles you used.'});
 const ZONES={full:['push','legs','pull','core'],upper:['push','pull'],lower:['legs'],push:['push'],pull:['pull'],legs:['legs'],core:['core']};
 const DEF={strength:'classic',conditioning:'emom',hybrid:'circuit',calisthenics:'emom'};
 let seance=[],timer,ctx;
@@ -8,18 +9,18 @@ const lit=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){ret
 function bip(f=900){if(!ctx)return;const o=ctx.createOscillator();o.frequency.value=f;o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.25)}
 async function seances(){
 document.body.classList.remove('joue');
-const[E,W]=await Promise.all([db.from('exercises').select('*').order('id'),db.from('workouts').select('*,workout_sets(exercise_id,reps,weight,success)').order('done_at',{ascending:false}).limit(30)]);
+const[E,W]=await Promise.all([db.from('exercises').select('*').order('id'),db.from('workouts').select('*,workout_sets(exercise_id,reps,weight,success,bands)').order('done_at',{ascending:false}).limit(30)]);
 const err=E.error||W.error;if(err)return msg(err.message);
 const ex=E.data,hist=W.data,nom=e=>e['name_'+lang];
 let mat=lit('mat',['bodyweight']),c=lit('choix',{style:'strength',zone:'full',minutes:20,format:'classic'}),pool=[];
 const u=e=>e.unit==='seconds'?' s':' ×';
 const ligne=e=>{
 const sec=e.unit==='seconds',base=sec?(e.category==='cardio'?40:30):({strength:7,calisthenics:8}[c.style]||12);
-let reps=base,kg=0;
+let reps=base,kg=0,bands='';
 const w=hist.find(w=>w.workout_sets.some(s=>s.exercise_id===e.id));
-if(w){const l=w.workout_sets.filter(s=>s.exercise_id===e.id);kg=+l[0].weight;
-if(e.category!=='cardio'){reps=l[0].reps;if(l.every(s=>s.success)){reps+=sec?5:1;if(kg&&reps>base+4){reps=base;kg+=1}}}}
-return{e,reps,kg}};
+if(w){const l=w.workout_sets.filter(s=>s.exercise_id===e.id);kg=+l[0].weight;bands=l[0].bands||'';
+if(e.category!=='cardio'){reps=l[0].reps;if(l.every(s=>s.success)){reps+=sec?5:1;if(kg&&e.equipment!=='bands'&&reps>base+4){reps=base;kg+=1}}}}
+return{e,reps,kg,bands}};
 const dispo=()=>ex.filter(e=>mat.includes(e.equipment)&&(c.style!=='calisthenics'||['bodyweight','pullup_bar'].includes(e.equipment))&&(c.style!=='strength'||e.unit==='reps'));
 function genere(){
 const d=dispo(),tire=cat=>{const l=d.filter(e=>e.category===cat&&!seance.some(x=>x.e.id===e.id));return l.length?ligne(l[Math.floor(Math.random()*l.length)]):null};
@@ -29,9 +30,11 @@ if(c.style==='conditioning')cats=[...cats,'cardio'];
 seance=[];for(let i=0;i<n*3&&seance.length<n;i++){const l=tire(cats[i%cats.length]);if(l)seance.push(l)}
 dessine();if(!seance.length)msg(t('empty'))}
 const liste=(k,opts,lab=o=>t(o))=>`<label>${t(k==='minutes'?'duration':k)}<select data-c="${k}">${opts.map(o=>`<option value="${o}" ${String(c[k])===String(o)?'selected':''}>${lab(o)}</option>`).join('')}</select></label>`;
+function puces(l,i){const choisis=l.bands?l.bands.split('+').map(Number):[];
+return`<p><small>${t('elastics')} : <b>${l.kg||0} kg</b></small></p><div class="periodes" style="flex-wrap:wrap">${BANDES.map(v=>{const n=choisis.indexOf(v),on=n>=0;if(on)choisis.splice(n,1);return`<button data-b="${i}" data-v="${v}" class="${on?'go':''}" style="width:auto;padding:4px 14px">${v}</button>`}).join('')}</div>`}
 function dessine(){
 $('vue').innerHTML=`<h2>${t('sessions')}</h2><div class="carte">${liste('style',Object.keys(DEF))}${liste('zone',Object.keys(ZONES))}${liste('minutes',[10,20,30,45],o=>o)}${liste('format',['emom','amrap','tabata','circuit','classic'])}<details><summary>${t('equip')}</summary>${EQ.map(k=>`<label><input type="checkbox" value="${k}" ${mat.includes(k)?'checked':''}> ${t(k)}</label>`).join('')}</details><button class="go" id="gen">${t('gen')}</button></div>`
-+seance.map((l,i)=>`<div class="l"><b>${nom(l.e)}</b> — ${l.reps}${u(l.e)}${['dumbbells','machines'].includes(l.e.equipment)?`<label>${t('kg')}<input type="number" min="0" step="0.5" data-kg="${i}" value="${l.kg}"></label>`:''}${media(l.e)}<button data-sw="${i}">${t('swap')}</button></div>`).join('')
++seance.map((l,i)=>`<div class="l"><b>${nom(l.e)}</b> — ${l.reps}${u(l.e)}${['dumbbells','machines'].includes(l.e.equipment)?`<label>${t('kg')}<input type="number" min="0" step="0.5" data-kg="${i}" value="${l.kg}"></label>`:''}${l.e.equipment==='bands'?puces(l,i):''}${media(l.e)}<button data-sw="${i}">${t('swap')}</button></div>`).join('')
 +(seance.length?`<p><small>${t('warm')} ${t('auto')}</small></p><button class="go" id="go">${t('start')}</button>`:'')
 +`<h3>${t('history')}</h3>`+(hist.length?hist.map(w=>`<div class="l"><b>${new Date(w.done_at).toLocaleDateString(lang)}</b> ${w.style?`${t(w.style)}, ${t(w.zone)}, ${w.minutes} min`:''}<br><small>${w.workout_sets.filter(s=>s.success).length} / ${w.workout_sets.length} ${t('sets').toLowerCase()}</small></div>`).join(''):`<p>${t('nohist')}</p>`);
 const q=s=>document.querySelectorAll(s);
@@ -39,6 +42,7 @@ q('[data-c]').forEach(s=>s.onchange=()=>{const k=s.dataset.c;c[k]=k==='minutes'?
 q('input[type=checkbox]').forEach(x=>x.onchange=()=>{mat=[...q('input[type=checkbox]:checked')].map(y=>y.value);localStorage.setItem('mat',JSON.stringify(mat))});
 $('gen').onclick=()=>{msg();genere()};
 q('[data-kg]').forEach(i=>i.onchange=()=>seance[i.dataset.kg].kg=Math.max(0,+i.value||0));
+q('[data-b]').forEach(b=>b.onclick=()=>{b.classList.toggle('go');const i=b.dataset.b,v=[...q(`[data-b="${i}"].go`)].map(x=>+x.dataset.v);seance[i].bands=v.join('+');seance[i].kg=v.reduce((a,x)=>a+x,0);const y=scrollY;dessine();scrollTo(0,y)});
 q('[data-sw]').forEach(b=>b.onclick=()=>{const old=seance[b.dataset.sw],l=dispo().filter(e=>e.category===old.e.category&&!seance.some(x=>x.e.id===e.id));if(l.length){seance[b.dataset.sw]=ligne(l[Math.floor(Math.random()*l.length)]);dessine()}});
 if($('go'))$('go').onclick=()=>joue({...c},seance)}
 dessine()}
@@ -57,9 +61,9 @@ let k=0,fin,reste=0,rate=false,tours=0,verrou;
 const A=window.AudioContext||window.webkitAudioContext;if(A){ctx=ctx||new A();ctx.resume()}
 navigator.wakeLock&&navigator.wakeLock.request('screen').then(v=>verrou=v).catch(()=>{});
 document.body.classList.add('joue');
-const txt=l=>`${l.reps}${l.e.unit==='seconds'?' s':' ×'} ${nom(l.e)}${l.kg?', '+l.kg+' kg':''}`;
-const note=()=>{const s=p[k];if(s.type==='work')faites.push({exercise_id:s.e.id,reps:s.reps,weight:s.kg,success:!rate});
-if(s.type==='amrap')for(let i=0;i<tours;i++)liste.forEach(l=>faites.push({exercise_id:l.e.id,reps:l.reps,weight:l.kg,success:true}))};
+const txt=l=>`${l.reps}${l.e.unit==='seconds'?' s':' ×'} ${nom(l.e)}${l.bands?', '+t('bands').toLowerCase()+' '+l.bands+' kg':l.kg?', '+l.kg+' kg':''}`;
+const note=()=>{const s=p[k];if(s.type==='work')faites.push({exercise_id:s.e.id,reps:s.reps,weight:s.kg,bands:s.bands||null,success:!rate});
+if(s.type==='amrap')for(let i=0;i<tours;i++)liste.forEach(l=>faites.push({exercise_id:l.e.id,reps:l.reps,weight:l.kg,bands:l.bands||null,success:true}))};
 const montre=()=>{const s=p[k],n=p.slice(k+1).find(x=>x.type!=='rest');rate=false;reste=0;fin=Date.now()+s.secs*1000;
 const titre=s.type==='work'?txt(s):s.type==='amrap'?'AMRAP':t(s.type);
 $('vue').innerHTML=`<div class="hero"><p>${k+1} / ${p.length}</p><h2>${titre}</h2></div><div id="chrono"></div>`
