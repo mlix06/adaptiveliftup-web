@@ -1,61 +1,85 @@
-function vue(dos,actifs,sexe){
-const f=sexe==='f',e=f?21:27,t=f?11:14,b=f?20:16;
-const forme=(m,x,y,rx,ry)=>`<ellipse class="muscle${actifs.includes(m)?' actif':''}" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
-const paire=(m,dx,y,rx,ry)=>forme(m,50-dx,y,rx,ry)+forme(m,50+dx,y,rx,ry);
-let g=(f?'<path class="peau" d="M36 20Q36 2 50 3Q64 2 64 20L68 46L32 46Z"/>':'')+'<circle class="peau" cx="50" cy="18" r="11"/>';
-g+=`<path class="peau" d="M${50-e} 38Q50 28 ${50+e} 38L${50+t} 90L${50+b} 112L${50-b} 112L${50-t} 90Z"/>`;
-for(const c of[-1,1])g+=`<path class="peau" d="M${50+c*e} 36L${50+c*(e+12)} 112L${50+c*(e+5)} 114L${50+c*(e-6)} 46ZM${50+c*b} 108L${50+c*10} 210L${50+c*4} 210L${50+c} 112Z"/>`;
-g+=paire('épaules',e-1,42,7,8)+paire(dos?'triceps':'biceps',e+2,61,4.5,12)+paire('avant-bras',e+7,93,3.5,15);
-if(dos)g+=paire('dos',7,55,7,17)+forme('dos',50,80,7,11)+paire('fessiers',b/2,108,b/2,9)+paire('ischio-jambiers',9,139,6,19);
-else{g+=paire('pectoraux',8,50,8,7);for(const y of[65,76,87])g+=paire('abdominaux',4,y,3.6,4.8);g+=paire('quadriceps',9,139,6.5,24)}
-g+=paire('mollets',8,182,4,15);
-return `<svg viewBox="0 0 100 228">${g}<text x="50" y="225">${dos?'Dos':'Face'}</text></svg>`}
 const EQ=['bodyweight','dumbbells','bands','pullup_bar','machines'];
+Object.assign(T.fr,{style:'Style',zone:'Zone',duration:'Durée (min)',format:'Format',strength:'Force',conditioning:'Conditionnement',hybrid:'Hybride',calisthenics:'Calisthénie et isométrie',full:'Corps entier',upper:'Haut du corps',lower:'Bas du corps',push:'Push',pull:'Pull',legs:'Jambes',core:'Abdos',cardio:'Cardio',emom:'EMOM',amrap:'AMRAP',tabata:'Tabata',circuit:'Circuit',classic:'Séries classiques',category:'Catégorie',unit:'Mesure',seconds:'Secondes',gen:'Générer ma séance',swap:'Changer',warmup:'Échauffement',cool:'Retour au calme',rest:'Repos',next:'Ensuite',pause:'Pause',resume:'Reprendre',skip:'Passer',round:'+1 tour',rounds:'tours',empty:'Aucun exercice ne correspond : ajoute du matériel ou change de zone.',auto:'Chaque série est comptée réussie, sauf si tu touches « Ratée ».',warmtxt:'Marche ou trottine, mobilise épaules, hanches et poignets, puis fais quelques répétitions faciles des exercices prévus.',cooltxt:'Respire calmement et étire doucement les muscles travaillés.'});
+Object.assign(T.en,{style:'Style',zone:'Area',duration:'Duration (min)',format:'Format',strength:'Strength',conditioning:'Conditioning',hybrid:'Hybrid',calisthenics:'Calisthenics and isometrics',full:'Full body',upper:'Upper body',lower:'Lower body',push:'Push',pull:'Pull',legs:'Legs',core:'Core',cardio:'Cardio',emom:'EMOM',amrap:'AMRAP',tabata:'Tabata',circuit:'Circuit',classic:'Classic sets',category:'Category',unit:'Measure',seconds:'Seconds',gen:'Generate my workout',swap:'Swap',warmup:'Warm-up',cool:'Cool-down',rest:'Rest',next:'Next',pause:'Pause',resume:'Resume',skip:'Skip',round:'+1 round',rounds:'rounds',empty:'No matching exercise: add equipment or change area.',auto:'Each set counts as done unless you tap “Missed”.',warmtxt:'Walk or jog, mobilise shoulders, hips and wrists, then do a few easy reps of the planned exercises.',cooltxt:'Breathe calmly and gently stretch the muscles you used.'});
+const ZONES={full:['push','legs','pull','core'],upper:['push','pull'],lower:['legs'],push:['push'],pull:['pull'],legs:['legs'],core:['core']};
+const DEF={strength:'classic',conditioning:'emom',hybrid:'circuit',calisthenics:'emom'};
 let seance=[],timer,ctx;
 const lit=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
-function bip(){if(!ctx)return;const o=ctx.createOscillator();o.frequency.value=900;o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.3)}
+function bip(f=900){if(!ctx)return;const o=ctx.createOscillator();o.frequency.value=f;o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.25)}
 async function seances(){
 document.body.classList.remove('joue');
-const[E,P,W]=await Promise.all([db.from('exercises').select('*').order('id'),db.from('profiles').select('*').eq('id',user.id).maybeSingle(),db.from('workouts').select('id,done_at,workout_sets(id,exercise_id,reps,weight,success)').order('done_at',{ascending:false}).limit(30)]);
-const err=E.error||P.error||W.error;if(err)return msg(err.message);
-const ex=E.data,hist=W.data,p=P.data||{},nom=e=>e['name_'+lang];
-let mat=lit('mat',['bodyweight']);
-const age=p.birthdate?(Date.now()-new Date(p.birthdate))/31557600000:30;
-const [reps,temps]={strength:[6,90],solid_powerful:[8,60],muscle_gain:[10,60],recomposition:[10,60],weight_loss:[15,45],endurance:[15,45]}[p.goal]||[12,60];
+const[E,W]=await Promise.all([db.from('exercises').select('*').order('id'),db.from('workouts').select('*,workout_sets(exercise_id,reps,weight,success)').order('done_at',{ascending:false}).limit(30)]);
+const err=E.error||W.error;if(err)return msg(err.message);
+const ex=E.data,hist=W.data,nom=e=>e['name_'+lang];
+let mat=lit('mat',['bodyweight']),c=lit('choix',{style:'strength',zone:'full',minutes:20,format:'classic'}),pool=[];
+const u=e=>e.unit==='seconds'?' s':' ×';
 const ligne=e=>{
-let r=reps,kg=0;
+const sec=e.unit==='seconds',base=sec?(e.category==='cardio'?40:30):({strength:7,calisthenics:8}[c.style]||12);
+let reps=base,kg=0;
 const w=hist.find(w=>w.workout_sets.some(s=>s.exercise_id===e.id));
-if(w){const l=w.workout_sets.filter(s=>s.exercise_id===e.id);r=l[0].reps;kg=+l[0].weight;if(l.every(s=>s.success)){r++;if(kg&&r>reps+2){r=reps;kg+=1}}}
-return{e,sets:p.level==='advanced'?4:3,reps:r,kg,secs:temps+(age>=50?15:0)}};
-const dessine=()=>{
-$('vue').innerHTML=`<h2>${t('mine')}</h2><p>${t('warm')}</p><h3>${t('equip')}</h3>${EQ.map(k=>`<label><input type="checkbox" style="width:auto;min-height:0" value="${k}" ${mat.includes(k)?'checked':''}> ${t(k)}</label>`).join('')}<button id="sug">${t('suggest')}</button>`+seance.map((l,i)=>`<div class="l"><b>${nom(l.e)}</b>${['sets','reps','kg','secs'].map(k=>`<label>${t(k)}<input type="number" min="0" data-i="${i}" data-k="${k}" value="${l[k]}"></label>`).join('')}<button data-x="${i}">${t('remove')}</button></div>`).join('')+(seance.length?`<button class="go" id="go">${t('start')}</button>`:'')+`<h3>${t('catalog')}</h3>`+ex.filter(e=>mat.includes(e.equipment)).map(e=>`<div class="l">${nom(e)}<br><small>${e.muscles.join(', ')}</small><br>${media(e)}<button data-add="${e.id}">${t('add1')}</button></div>`).join('')+`<h3>${t('history')}</h3>`+(hist.length?hist.map(w=>`<div class="l"><b>${new Date(w.done_at).toLocaleDateString(lang)}</b><br>${w.workout_sets.filter(s=>s.success).length} / ${w.workout_sets.length} ${t('sets').toLowerCase()}, ${w.workout_sets.reduce((a,s)=>a+(s.success?s.reps*s.weight:0),0)} kg</div>`).join(''):`<p>${t('nohist')}</p>`);
+if(w){const l=w.workout_sets.filter(s=>s.exercise_id===e.id);kg=+l[0].weight;
+if(e.category!=='cardio'){reps=l[0].reps;if(l.every(s=>s.success)){reps+=sec?5:1;if(kg&&reps>base+4){reps=base;kg+=1}}}}
+return{e,reps,kg}};
+const dispo=()=>ex.filter(e=>mat.includes(e.equipment)&&(c.style!=='calisthenics'||['bodyweight','pullup_bar'].includes(e.equipment))&&(c.style!=='strength'||e.unit==='reps'));
+function genere(){
+const d=dispo(),tire=cat=>{const l=d.filter(e=>e.category===cat&&!seance.some(x=>x.e.id===e.id));return l.length?ligne(l[Math.floor(Math.random()*l.length)]):null};
+let cats=ZONES[c.zone];const n=c.minutes<=10?3:c.minutes<=20?4:6;
+if(c.style==='hybrid')cats=cats.flatMap(k=>[k,'cardio']);
+if(c.style==='conditioning')cats=[...cats,'cardio'];
+seance=[];for(let i=0;i<n*3&&seance.length<n;i++){const l=tire(cats[i%cats.length]);if(l)seance.push(l)}
+dessine();if(!seance.length)msg(t('empty'))}
+const liste=(k,opts,lab=o=>t(o))=>`<label>${t(k==='minutes'?'duration':k)}<select data-c="${k}">${opts.map(o=>`<option value="${o}" ${String(c[k])===String(o)?'selected':''}>${lab(o)}</option>`).join('')}</select></label>`;
+function dessine(){
+$('vue').innerHTML=`<h2>${t('sessions')}</h2><div class="carte">${liste('style',Object.keys(DEF))}${liste('zone',Object.keys(ZONES))}${liste('minutes',[10,20,30,45],o=>o)}${liste('format',['emom','amrap','tabata','circuit','classic'])}<details><summary>${t('equip')}</summary>${EQ.map(k=>`<label><input type="checkbox" value="${k}" ${mat.includes(k)?'checked':''}> ${t(k)}</label>`).join('')}</details><button class="go" id="gen">${t('gen')}</button></div>`
++seance.map((l,i)=>`<div class="l"><b>${nom(l.e)}</b> — ${l.reps}${u(l.e)}${['dumbbells','machines'].includes(l.e.equipment)?`<label>${t('kg')}<input type="number" min="0" step="0.5" data-kg="${i}" value="${l.kg}"></label>`:''}${media(l.e)}<button data-sw="${i}">${t('swap')}</button></div>`).join('')
++(seance.length?`<p><small>${t('warm')} ${t('auto')}</small></p><button class="go" id="go">${t('start')}</button>`:'')
++`<h3>${t('history')}</h3>`+(hist.length?hist.map(w=>`<div class="l"><b>${new Date(w.done_at).toLocaleDateString(lang)}</b> ${w.style?`${t(w.style)}, ${t(w.zone)}, ${w.minutes} min`:''}<br><small>${w.workout_sets.filter(s=>s.success).length} / ${w.workout_sets.length} ${t('sets').toLowerCase()}</small></div>`).join(''):`<p>${t('nohist')}</p>`);
 const q=s=>document.querySelectorAll(s);
-q('input[type=checkbox]').forEach(c=>c.onchange=()=>{mat=[...q('input[type=checkbox]:checked')].map(x=>x.value);localStorage.setItem('mat',JSON.stringify(mat));dessine()});
-$('sug').onclick=()=>{const d=ex.filter(e=>mat.includes(e.equipment));seance=[['pectoraux','épaules'],['dos','biceps'],['quadriceps','fessiers'],['abdominaux']].map(g=>{const l=d.filter(e=>g.includes(e.muscles[0]));return l.length&&ligne(l[hist.length%l.length])}).filter(Boolean);dessine()};
-q('[data-add]').forEach(b=>b.onclick=()=>{seance.push(ligne(ex.find(e=>e.id==b.dataset.add)));dessine()});
-q('[data-x]').forEach(b=>b.onclick=()=>{seance.splice(b.dataset.x,1);dessine()});
-q('[data-k]').forEach(i=>i.onchange=()=>{const k=i.dataset.k,v=Math.max(k==='kg'?0:k==='secs'?10:1,+i.value||0);seance[i.dataset.i][k]=k==='kg'?v:Math.round(v);i.value=seance[i.dataset.i][k]});
-if($('go'))$('go').onclick=()=>joue(p.sex==='female'?'f':'h')};
+q('[data-c]').forEach(s=>s.onchange=()=>{const k=s.dataset.c;c[k]=k==='minutes'?+s.value:s.value;if(k==='style')c.format=DEF[c.style];localStorage.setItem('choix',JSON.stringify(c));seance=[];msg();dessine()});
+q('input[type=checkbox]').forEach(x=>x.onchange=()=>{mat=[...q('input[type=checkbox]:checked')].map(y=>y.value);localStorage.setItem('mat',JSON.stringify(mat))});
+$('gen').onclick=()=>{msg();genere()};
+q('[data-kg]').forEach(i=>i.onchange=()=>seance[i.dataset.kg].kg=Math.max(0,+i.value||0));
+q('[data-sw]').forEach(b=>b.onclick=()=>{const old=seance[b.dataset.sw],l=dispo().filter(e=>e.category===old.e.category&&!seance.some(x=>x.e.id===e.id));if(l.length){seance[b.dataset.sw]=ligne(l[Math.floor(Math.random()*l.length)]);dessine()}});
+if($('go'))$('go').onclick=()=>joue({...c},seance)}
 dessine()}
-function joue(sexe){
-document.body.classList.add('joue');
-const plan=seance.flatMap(l=>Array.from({length:l.sets},(_,i)=>({...l,i}))),faites=[];
-let k=0,fin,reussi=false;
+function plan(c,liste){
+const chaud=c.minutes<=10?2:5,calme=c.minutes<=10?2:3,main=(c.minutes-chaud-calme)*60,p=[{type:'warmup',secs:chaud*60}];
+const x=i=>liste[i%liste.length],w=(l,secs)=>p.push({type:'work',secs,...l}),r=secs=>p.push({type:'rest',secs});
+if(c.format==='emom')for(let i=0;i<main/60;i++)w(x(i),60);
+else if(c.format==='circuit')for(let i=0;i<main/60;i++){w(x(i),40);r(20)}
+else if(c.format==='tabata')for(let b=0;b<Math.max(1,Math.floor(main/240));b++)for(let i=0;i<8;i++){w(x(b*2+i%2),20);r(10)}
+else if(c.format==='classic'){const n=Math.max(1,Math.floor(main/120));for(let i=0;i<n;i++){w(liste[Math.floor(i*liste.length/n)],45);r(75)}}
+else p.push({type:'amrap',secs:main});
+p.push({type:'cool',secs:calme*60});return p}
+function joue(c,liste){
+const p=plan(c,liste),faites=[],nom=e=>e['name_'+lang];
+let k=0,fin,reste=0,rate=false,tours=0,verrou;
 const A=window.AudioContext||window.webkitAudioContext;if(A){ctx=ctx||new A();ctx.resume()}
-const note=()=>faites.push({exercise_id:plan[k].e.id,reps:plan[k].reps,weight:plan[k].kg,success:reussi});
-const montre=()=>{const x=plan[k],m=x.e.muscles;reussi=false;fin=Date.now()+x.secs*1000;
-$('vue').innerHTML=`<h2>${x.reps} × ${x.e['name_'+lang]}</h2><p>${t('set')} ${x.i+1} / ${x.sets}${x.kg?', '+x.kg+' kg':''}</p><div id="chrono">${x.secs}</div><div>${media(x.e)}</div><button class="go" id="ok">${t('ok')}</button><button id="ko">${t('ko')}</button><button id="end">${t('stop')}</button>`;
-$('ok').onclick=()=>{reussi=true;$('ok').disabled=$('ko').disabled=true};
-$('ko').onclick=()=>{reussi=false;$('ok').disabled=$('ko').disabled=true};
-$('end').onclick=()=>{if($('ok').disabled)note();fini()}};
-const fini=()=>{clearInterval(timer);
-if(!faites.length)return seances();
-let wid;
-$('vue').innerHTML=`<h2>${faites.filter(f=>f.success).length} / ${faites.length}</h2><button class="go" id="sv">${t('savew')}</button>`;
-$('sv').onclick=async()=>{$('sv').disabled=true;
-const echec=e=>{$('sv').disabled=false;msg(e.message)};
-if(!wid){const{data,error}=await db.from('workouts').insert({}).select('id').single();if(error)return echec(error);wid=data.id}
-const{error}=await db.from('workout_sets').insert(faites.map(f=>({...f,workout_id:wid})));if(error)return echec(error);
-seance=[];msg();seances()}};
+navigator.wakeLock&&navigator.wakeLock.request('screen').then(v=>verrou=v).catch(()=>{});
+document.body.classList.add('joue');
+const txt=l=>`${l.reps}${l.e.unit==='seconds'?' s':' ×'} ${nom(l.e)}${l.kg?', '+l.kg+' kg':''}`;
+const note=()=>{const s=p[k];if(s.type==='work')faites.push({exercise_id:s.e.id,reps:s.reps,weight:s.kg,success:!rate});
+if(s.type==='amrap')for(let i=0;i<tours;i++)liste.forEach(l=>faites.push({exercise_id:l.e.id,reps:l.reps,weight:l.kg,success:true}))};
+const montre=()=>{const s=p[k],n=p.slice(k+1).find(x=>x.type!=='rest');rate=false;reste=0;fin=Date.now()+s.secs*1000;
+const titre=s.type==='work'?txt(s):s.type==='amrap'?'AMRAP':t(s.type);
+$('vue').innerHTML=`<div class="hero"><p>${k+1} / ${p.length}</p><h2>${titre}</h2></div><div id="chrono"></div>`
++(s.type==='warmup'?`<p>${t('warmtxt')}</p>`:s.type==='cool'?`<p>${t('cooltxt')}</p>`:s.type==='amrap'?liste.map(l=>`<div class="l"><b>${txt(l)}</b>${media(l.e)}</div>`).join('')+`<button class="go" id="tour">${t('round')} (<span id="nb">0</span>)</button>`:s.type==='work'?media(s.e)+`<button id="ko">${t('ko')}</button>`:'')
++(n?`<p><small>${t('next')} : ${n.type==='work'?txt(n):t(n.type)}</small></p>`:'')+`<button id="pa">${t('pause')}</button><button id="sk">${t('skip')}</button><button id="end">${t('stop')}</button>`;
+if($('ko'))$('ko').onclick=()=>{rate=true;$('ko').disabled=true};
+if($('tour'))$('tour').onclick=()=>$('nb').textContent=++tours;
+$('pa').onclick=()=>{if(reste){fin=Date.now()+reste;reste=0}else reste=Math.max(1,fin-Date.now());$('pa').textContent=t(reste?'resume':'pause')};
+$('sk').onclick=()=>{rate=p[k].type==='work';avance()};
+$('end').onclick=()=>{if(p[k].type==='amrap')note();termine()};
+tic();scrollTo(0,0)};
+const tic=()=>{const r=Math.ceil((reste||fin-Date.now())/1000);$('chrono').textContent=r>=60?`${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`:Math.max(0,r)};
+const avance=()=>{note();if(++k<p.length){bip(p[k].type==='rest'?600:1000);montre()}else termine()};
+const termine=()=>{clearInterval(timer);verrou&&verrou.release().catch(()=>{});
+let wid;const sortir=()=>{seance=[];msg();seances()};
+if(!faites.length)return sortir();
+$('vue').innerHTML=`<div class="hero"><h2>${faites.filter(f=>f.success).length} / ${faites.length} ${t('sets').toLowerCase()}</h2>${c.format==='amrap'?`<p>${tours} ${t('rounds')}</p>`:''}</div><button class="go" id="sv">${t('savew')}</button><button id="no">${t('cancel')}</button>`;
+$('no').onclick=sortir;
+$('sv').onclick=async()=>{$('sv').disabled=true;const echec=e=>{$('sv').disabled=false;msg(e.message)};
+if(!wid){const{data,error}=await db.from('workouts').insert({style:c.style,zone:c.zone,format:c.format,minutes:c.minutes}).select('id').single();if(error)return echec(error);wid=data.id}
+const{error}=await db.from('workout_sets').insert(faites.map(f=>({...f,workout_id:wid})));if(error)return echec(error);sortir()}};
 montre();
-timer=setInterval(()=>{const r=Math.ceil((fin-Date.now())/1000);if(r>0){$('chrono').textContent=r;return}bip();note();if(++k<plan.length)montre();else fini()},200)}
+timer=setInterval(()=>{if(reste)return;if(Date.now()>=fin)avance();else tic()},200)}
