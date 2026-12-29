@@ -44,7 +44,7 @@ let k=0,fin,reussi=false;
 const A=window.AudioContext||window.webkitAudioContext;if(A){ctx=ctx||new A();ctx.resume()}
 const note=()=>faites.push({exercise_id:plan[k].e.id,reps:plan[k].reps,weight:plan[k].kg,success:reussi});
 const montre=()=>{const x=plan[k],m=x.e.muscles;reussi=false;fin=Date.now()+x.secs*1000;
-$('vue').innerHTML=`<h2>${x.reps} × ${x.e['name_'+lang]}</h2><p>${t('set')} ${x.i+1} / ${x.sets}${x.kg?', '+x.kg+' kg':''}</p><div id="chrono">${x.secs}</div><div class="corps">${vue(false,m,sexe)}${vue(true,m,sexe)}</div><button class="go" id="ok">${t('ok')}</button><button id="ko">${t('ko')}</button><button id="end">${t('stop')}</button>`;
+$('vue').innerHTML=`<h2>${x.reps} × ${x.e['name_'+lang]}</h2><p>${t('set')} ${x.i+1} / ${x.sets}${x.kg?', '+x.kg+' kg':''}</p><div id="chrono">${x.secs}</div><div>${media(x.e)}</div><button class="go" id="ok">${t('ok')}</button><button id="ko">${t('ko')}</button><button id="end">${t('stop')}</button>`;
 $('ok').onclick=()=>{reussi=true;$('ok').disabled=$('ko').disabled=true};
 $('ko').onclick=()=>{reussi=false;$('ok').disabled=$('ko').disabled=true};
 $('end').onclick=()=>{if($('ok').disabled)note();fini()}};

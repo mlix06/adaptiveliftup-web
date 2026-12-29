@@ -1,6 +1,6 @@
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const sur=u=>/^https:\/\//i.test(u||'')?esc(u):'';
-const media=e=>(sur(e.image_url)?`<img src="${sur(e.image_url)}" alt="" style="max-width:100%;display:block">`:'')+(e['description_'+lang]?`<small style="display:block">${esc(e['description_'+lang])}</small>`:'')+(sur(e.youtube_url)?`<a style="color:var(--a)" href="${sur(e.youtube_url)}" target="_blank" rel="noopener">▶ ${t('video')}</a><br>`:'');
+const media=e=>(sur(e.image_url)?`<img src="${sur(e.image_url)}" alt="" style="max-width:100%;display:block">`:'')+(e['description_'+lang]?`<details><summary>${t('howto')}</summary><p style="white-space:pre-line">${esc(e['description_'+lang])}</p></details>`:'')+(sur(e.youtube_url)?`<a style="color:var(--a)" href="${sur(e.youtube_url)}" target="_blank" rel="noopener">▶ ${t('video')}</a><br>`:'');
 const MU=['pectoraux','épaules','triceps','biceps','avant-bras','dos','abdominaux','quadriceps','fessiers','ischio-jambiers'];
 const TX=['name_fr','name_en','description_fr','description_en','image_url','youtube_url'];
 async function admin(){
@@ -12,7 +12,7 @@ document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>fiche(data.find(e
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm(t('sureex')))return;const{error}=await db.from('exercises').delete().eq('id',b.dataset.d);if(error)return msg(error.code==='23503'?t('used'):error.message);msg();admin()})}
 function fiche(e){
 msg();scrollTo(0,0);
-$('vue').innerHTML=TX.map(k=>champ(k,k.endsWith('url')?'url':'text')).join('')+choix('equipment',EQ)+`<p>${t('muscles')}</p>${MU.map(m=>`<label><input type="checkbox" style="width:auto;min-height:0" value="${m}" ${e.muscles.includes(m)?'checked':''}> ${m}</label>`).join('')}<button class="go" id="ok">${t('save')}</button><button id="no">${t('cancel')}</button>`;
+$('vue').innerHTML=TX.map(k=>k.startsWith('desc')?`<label>${t(k)}<textarea id="${k}" rows="8"></textarea></label>`:champ(k,k.endsWith('url')?'url':'text')).join('')+choix('equipment',EQ)+`<p>${t('muscles')}</p>${MU.map(m=>`<label><input type="checkbox" style="width:auto;min-height:0" value="${m}" ${e.muscles.includes(m)?'checked':''}> ${m}</label>`).join('')}<button class="go" id="ok">${t('save')}</button><button id="no">${t('cancel')}</button>`;
 TX.forEach(k=>$(k).value=e[k]||'');$('equipment').value=e.equipment;
 $('no').onclick=()=>{msg();admin()};
 $('ok').onclick=async()=>{const row={equipment:$('equipment').value||'bodyweight',muscles:[...document.querySelectorAll('input[type=checkbox]:checked')].map(c=>c.value)};
