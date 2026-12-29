@@ -39,3 +39,4 @@ nav button{flex-direction:row;gap:12px;justify-content:flex-start;padding:12px 1
 main{padding:28px 24px 60px}
 nav:not(:empty)~main{margin-left:calc(230px + max(0px,(100% - 1090px)/2));margin-right:0;width:auto;max-width:860px}
 .joue nav~main{margin:0 auto!important}}
+.filtres{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}

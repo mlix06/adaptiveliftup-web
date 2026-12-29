@@ -2,7 +2,7 @@ let admis=false,page='dash';
 const ico=d=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 function menu(){
 const L=[['dash',ico('M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10'),tableau],['training',ico('M2 12h2M6 7v10M9 5v14M9 12h6M15 5v14M18 7v10M20 12h2'),seances],['measures',ico('M3 17l6-6 4 4 8-8M16 7h5v5'),mesures],['profile',ico('M12 4a4 4 0 100 8 4 4 0 100-8M4 21c0-4 4-6 8-6s8 2 8 6'),profil]];
-if(admis)L.push(['admin',ico('M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1'),admin]);
+L.splice(2,0,['catalog',ico('M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1'),catalogue]);
 $('nav').innerHTML=L.map(([k,i])=>`<button data-p="${k}" class="${k===page?'on':''}"><span>${i}</span>${t(k==='admin'?'catalog':k)}</button>`).join('');
 L.forEach(([k,,f])=>$('nav').querySelector(`[data-p="${k}"]`).onclick=()=>{page=k;clearInterval(timer);msg();menu();f();scrollTo(0,0)})}
 async function entre(){
