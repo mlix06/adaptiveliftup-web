@@ -9,17 +9,19 @@ const lit=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){ret
 function bip(f=900){if(!ctx)return;const o=ctx.createOscillator();o.frequency.value=f;o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.25)}
 async function seances(){
 document.body.classList.remove('joue');
-const[E,W]=await Promise.all([db.from('exercises').select('*').order('id'),db.from('workouts').select('*,workout_sets(exercise_id,reps,weight,success,bands)').order('done_at',{ascending:false}).limit(30)]);
-const err=E.error||W.error;if(err)return msg(err.message);
-const ex=E.data,hist=W.data,nom=e=>e['name_'+lang];
+const[E,W,TG]=await Promise.all([db.from('exercises').select('*').order('id'),db.from('workouts').select('*,workout_sets(exercise_id,reps,weight,success,bands)').order('done_at',{ascending:false}).limit(30),db.from('exercise_targets').select('*')]);
+const err=E.error||W.error||TG.error;if(err)return msg(err.message);
+const ex=E.data,hist=W.data,cibles=TG.data||[],nom=e=>e['name_'+lang];
 let mat=lit('mat',['bodyweight']),c=lit('choix',{style:'strength',zone:'full',minutes:20,format:'classic'}),pool=[];
 const u=e=>e.unit==='seconds'?' s':' ×';
 const ligne=e=>{
 const sec=e.unit==='seconds',base=sec?(e.category==='cardio'?40:30):({strength:7,calisthenics:8}[c.style]||12);
 let reps=base,kg=0,bands='';
-const w=hist.find(w=>w.workout_sets.some(s=>s.exercise_id===e.id));
+const cible=cibles.find(c=>c.exercise_id===e.id);
+if(cible){reps=cible.reps;kg=+cible.kg}
+else{const w=hist.find(w=>w.workout_sets.some(s=>s.exercise_id===e.id));
 if(w){const l=w.workout_sets.filter(s=>s.exercise_id===e.id);kg=+l[0].weight;bands=l[0].bands||'';
-if(e.category!=='cardio'){reps=l[0].reps;if(l.every(s=>s.success)){reps+=sec?5:1;if(kg&&e.equipment!=='bands'&&reps>base+4){reps=base;kg+=1}}}}
+if(e.category!=='cardio'){reps=l[0].reps;if(l.every(s=>s.success)){reps+=sec?5:1;if(kg&&e.equipment!=='bands'&&reps>base+4){reps=base;kg+=1}}}}}
 return{e,reps,kg,bands}};
 const dispo=()=>ex.filter(e=>mat.includes(e.equipment)&&(c.style!=='calisthenics'||['bodyweight','pullup_bar'].includes(e.equipment))&&(c.style!=='strength'||e.unit==='reps'));
 function genere(){
