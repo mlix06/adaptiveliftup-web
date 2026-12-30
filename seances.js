@@ -52,7 +52,7 @@ $('gen').onclick=()=>{msg();genere()};
 q('[data-kg]').forEach(i=>i.onchange=()=>seance[i.dataset.kg].kg=Math.max(0,+i.value||0));
 q('[data-b]').forEach(b=>b.onclick=()=>{b.classList.toggle('go');const i=b.dataset.b,v=[...q(`[data-b="${i}"].go`)].map(x=>+x.dataset.v);seance[i].bands=v.join('+');seance[i].kg=v.reduce((a,x)=>a+x,0);const y=scrollY;dessine();scrollTo(0,y)});
 q('[data-sw]').forEach(b=>b.onclick=()=>{const old=seance[b.dataset.sw],l=dispo().filter(e=>e.category===old.e.category&&!seance.some(x=>x.e.id===e.id));if(l.length){seance[b.dataset.sw]=ligne(l[Math.floor(Math.random()*l.length)]);dessine()}});
-if($('go'))$('go').onclick=()=>joue({...c},seance)}
+if($('go'))$('go').onclick=()=>joue({...c},seance,hist)}
 dessine()}
 function plan(c,liste){
 const chaud=c.minutes<=10?2:5,calme=c.minutes<=10?2:3,main=(c.minutes-chaud-calme)*60,p=[{type:'warmup',secs:chaud*60}];
@@ -63,24 +63,26 @@ else if(c.format==='tabata')for(let b=0;b<Math.max(1,Math.floor(main/240));b++)f
 else if(c.format==='classic'){const n=Math.max(1,Math.floor(main/120));for(let i=0;i<n;i++){w(liste[Math.floor(i*liste.length/n)],45);r(75)}}
 else p.push({type:'amrap',secs:main});
 p.push({type:'cool',secs:calme*60});return p}
-function joue(c,liste){
+function joue(c,liste,hist){
 const p=plan(c,liste),faites=[],nom=e=>e['name_'+lang];
-let k=0,fin,reste=0,rate=false,tours=0,verrou;
+let k=0,fin,reste=0,rir=null,failed=false,tours=0,verrou;
 const A=window.AudioContext||window.webkitAudioContext;if(A){ctx=ctx||new A();ctx.resume()}
 navigator.wakeLock&&navigator.wakeLock.request('screen').then(v=>verrou=v).catch(()=>{});
 document.body.classList.add('joue');
 const txt=l=>`${l.reps}${l.e.unit==='seconds'?' s':' ×'} ${nom(l.e)}${l.bands?', '+t('bands').toLowerCase()+' '+l.bands+' kg':l.kg?', '+l.kg+' kg':''}`;
-const note=()=>{const s=p[k];if(s.type==='work')faites.push({exercise_id:s.e.id,reps:s.reps,weight:s.kg,bands:s.bands||null,success:!rate});
-if(s.type==='amrap')for(let i=0;i<tours;i++)liste.forEach(l=>faites.push({exercise_id:l.e.id,reps:l.reps,weight:l.kg,bands:l.bands||null,success:true}))};
-const montre=()=>{const s=p[k],n=p.slice(k+1).find(x=>x.type!=='rest');rate=false;reste=0;fin=Date.now()+s.secs*1000;
+const note=()=>{const s=p[k];if(s.type==='work')faites.push({exercise_id:s.e.id,reps:s.reps,weight:s.kg,bands:s.bands||null,success:!failed,rir:failed?null:rir});
+if(s.type==='amrap')for(let i=0;i<tours;i++)liste.forEach(l=>faites.push({exercise_id:l.e.id,reps:l.reps,weight:l.kg,bands:l.bands||null,success:true,rir:null}))};
+const montre=()=>{const s=p[k],n=p.slice(k+1).find(x=>x.type!=='rest');rir=null;failed=false;reste=0;fin=Date.now()+s.secs*1000;
 const titre=s.type==='work'?txt(s):s.type==='amrap'?'AMRAP':t(s.type);
 $('vue').innerHTML=`<div class="hero"><p>${k+1} / ${p.length}</p><h2>${titre}</h2></div><div id="chrono"></div>`
-+(s.type==='warmup'?`<p>${t('warmtxt')}</p>`:s.type==='cool'?`<p>${t('cooltxt')}</p>`:s.type==='amrap'?liste.map(l=>`<div class="l"><b>${txt(l)}</b>${media(l.e)}</div>`).join('')+`<button class="go" id="tour">${t('round')} (<span id="nb">0</span>)</button>`:s.type==='work'?media(s.e)+`<button id="ko">${t('ko')}</button>`:'')
++(s.type==='warmup'?`<p>${t('warmtxt')}</p>`:s.type==='cool'?`<p>${t('cooltxt')}</p>`:s.type==='amrap'?liste.map(l=>`<div class="l"><b>${txt(l)}</b>${media(l.e)}</div>`).join('')+`<button class="go" id="tour">${t('round')} (<span id="nb">0</span>)</button>`:s.type==='work'?media(s.e)+`<p><small>${t('rir_label')}</small></p><div class="rir">${[0,1,2,3].map(x=>`<button data-rir="${x}">${x===3?'3+':x}</button>`).join('')}</div><button id="ko">${t('ko')}</button>`:'')
 +(n?`<p><small>${t('next')} : ${n.type==='work'?txt(n):t(n.type)}</small></p>`:'')+`<button id="pa">${t('pause')}</button><button id="sk">${t('skip')}</button><button id="end">${t('stop')}</button>`;
-if($('ko'))$('ko').onclick=()=>{rate=true;$('ko').disabled=true};
+const verrouille=()=>document.querySelectorAll('[data-rir],#ko').forEach(b=>b.disabled=true);
+document.querySelectorAll('[data-rir]').forEach(b=>b.onclick=()=>{rir=+b.dataset.rir;failed=false;verrouille()});
+if($('ko'))$('ko').onclick=()=>{failed=true;verrouille()};
 if($('tour'))$('tour').onclick=()=>$('nb').textContent=++tours;
 $('pa').onclick=()=>{if(reste){fin=Date.now()+reste;reste=0}else reste=Math.max(1,fin-Date.now());$('pa').textContent=t(reste?'resume':'pause')};
-$('sk').onclick=()=>{rate=p[k].type==='work';avance()};
+$('sk').onclick=()=>{failed=p[k].type==='work';avance()};
 $('end').onclick=()=>{if(p[k].type==='amrap')note();termine()};
 tic();scrollTo(0,0)};
 const tic=()=>{const r=Math.ceil((reste||fin-Date.now())/1000);$('chrono').textContent=r>=60?`${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`:Math.max(0,r)};
@@ -88,7 +90,12 @@ const avance=()=>{note();if(++k<p.length){bip(p[k].type==='rest'?600:1000);montr
 const termine=()=>{clearInterval(timer);verrou&&verrou.release().catch(()=>{});
 let wid;const sortir=()=>{seance=[];msg();seances()};
 if(!faites.length)return sortir();
-$('vue').innerHTML=`<div class="hero"><h2>${faites.filter(f=>f.success).length} / ${faites.length} ${t('sets').toLowerCase()}</h2>${c.format==='amrap'?`<p>${tours} ${t('rounds')}</p>`:''}</div><button class="go" id="sv">${t('savew')}</button><button id="no">${t('cancel')}</button>`;
+const vol=l=>l.reduce((a,f)=>a+(f.success?f.reps*(f.weight||1):0),0),volume=vol(faites);
+const prev=(hist||[]).find(w=>w.style===c.style&&w.zone===c.zone);
+const pvol=prev?vol(prev.workout_sets):null;
+const ecart=pvol?Math.round((volume-pvol)/pvol*100):null;
+const concl=ecart===null?t('first_session'):ecart>5?t('session_up').replace('%d',ecart):ecart<-5?t('session_down').replace('%d',Math.abs(ecart)):t('session_stable');
+$('vue').innerHTML=`<div class="hero"><h2>${faites.filter(f=>f.success).length} / ${faites.length} ${t('sets').toLowerCase()}</h2>${c.format==='amrap'?`<p>${tours} ${t('rounds')}</p>`:''}<p>${concl}</p></div><button class="go" id="sv">${t('savew')}</button><button id="no">${t('cancel')}</button>`;
 $('no').onclick=sortir;
 $('sv').onclick=async()=>{$('sv').disabled=true;const echec=e=>{$('sv').disabled=false;msg(e.message)};
 if(!wid){const{data,error}=await db.from('workouts').insert({style:c.style,zone:c.zone,format:c.format,minutes:c.minutes}).select('id').single();if(error)return echec(error);wid=data.id}

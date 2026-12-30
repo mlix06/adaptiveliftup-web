@@ -40,3 +40,4 @@ main{padding:28px 24px 60px}
 nav:not(:empty)~main{margin-left:calc(230px + max(0px,(100% - 1090px)/2));margin-right:0;width:auto;max-width:860px}
 .joue nav~main{margin:0 auto!important}}
 .filtres{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+.rir{display:flex;gap:8px;margin:8px 0}.rir button{min-height:48px}
