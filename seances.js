@@ -17,10 +17,10 @@ const u=e=>e.unit==='seconds'?' s':' ×';
 const ligne=e=>{
 const sec=e.unit==='seconds',base=sec?(e.category==='cardio'?40:30):({strength:7,calisthenics:8}[c.style]||12);
 let reps=base,kg=0,bands='';
+const w=hist.find(w=>w.workout_sets.some(s=>s.exercise_id===e.id));
 const cible=cibles.find(c=>c.exercise_id===e.id);
-if(cible){reps=cible.reps;kg=+cible.kg}
-else{const w=hist.find(w=>w.workout_sets.some(s=>s.exercise_id===e.id));
-if(w){const l=w.workout_sets.filter(s=>s.exercise_id===e.id);kg=+l[0].weight;bands=l[0].bands||'';
+if(cible&&(!w||new Date(cible.updated_at)>new Date(w.done_at))){reps=cible.reps;kg=+cible.kg}
+else{if(w){const l=w.workout_sets.filter(s=>s.exercise_id===e.id);kg=+l[0].weight;bands=l[0].bands||'';
 if(e.category!=='cardio'){reps=l[0].reps;
 const[lo,hi]=RANGES[c.style]||[reps,reps+1],pas=PAS[e.equipment];
 if(l.every(s=>s.success)){
