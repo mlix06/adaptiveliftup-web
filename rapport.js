@@ -26,13 +26,16 @@ w.forEach(x=>x.workout_sets.forEach(s=>{const c=cat(s.exercise_id);if(c)parCat[c
 const manque=CATS.filter(c=>parCat[c]===0||parCat[c]<Math.max(...Object.values(parCat))*0.15);
 // par exercice : dernières performances
 const parEx={};
-w.forEach(x=>x.workout_sets.forEach(s=>{(parEx[s.exercise_id]=parEx[s.exercise_id]||[]).push({...s,done_at:x.done_at})}));
+w.forEach(x=>x.workout_sets.forEach(s=>{(parEx[s.exercise_id]=parEx[s.exercise_id]||[]).push({...s,done_at:x.done_at,style:x.style})}));
 const sugg=Object.entries(parEx).map(([id,sets])=>{
 sets.sort((a,b)=>new Date(a.done_at)-new Date(b.done_at));
-const dates=[...new Set(sets.map(s=>s.done_at))],last=sets.filter(s=>s.done_at===dates[dates.length-1]);
+const dates=[...new Set(sets.map(s=>s.done_at))],last=sets.filter(s=>s.done_at===dates[dates.length-1]),x={style:last[0].style};
 const ok=last.every(s=>s.success),e=ex.find(e=>e.id==id);if(!e)return null;
 let reps=last[0].reps,kg=+last[0].weight;
-if(ok){reps+=e.unit==='seconds'?5:1;const max=e.unit==='seconds'?60:15;if(kg&&reps>max){reps=e.unit==='seconds'?30:10;kg+=e.equipment==='bands'?5:1}}
+const RANGES={strength:[6,10],conditioning:[10,15],hybrid:[10,15],calisthenics:[8,12]},PAS={bands:5,dumbbells:1,machines:2};
+if(e.unit==='seconds'){if(ok){reps+=5;const max=60;if(kg&&reps>max){reps=30;kg+=PAS[e.equipment]||1}}}
+else{const style=x.style||'strength',[lo,hi]=RANGES[style]||[reps,reps+4],pas=PAS[e.equipment];
+if(ok){if(kg&&pas&&reps>=hi){reps=lo;kg+=pas}else reps+=1}}
 return{id:+id,e,reps,kg,ok}}).filter(Boolean);
 $('vue').insertAdjacentHTML('beforeend',`<div class="hero"><h2>${t('conclusion')}</h2><p>${regOk?t('keep_up'):t('irregular')} ${t(tendance(volSem))==='rising'?'📈':''}</p></div>`
 +`<div class="carte"><b>${t('regularity')}</b><p>${w.length} ${t('sessions_done')}, ${semaines.length} ${lang==='fr'?'semaines':'weeks'}.</p></div>`

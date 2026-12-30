@@ -21,8 +21,14 @@ const cible=cibles.find(c=>c.exercise_id===e.id);
 if(cible){reps=cible.reps;kg=+cible.kg}
 else{const w=hist.find(w=>w.workout_sets.some(s=>s.exercise_id===e.id));
 if(w){const l=w.workout_sets.filter(s=>s.exercise_id===e.id);kg=+l[0].weight;bands=l[0].bands||'';
-if(e.category!=='cardio'){reps=l[0].reps;if(l.every(s=>s.success)){reps+=sec?5:1;if(kg&&e.equipment!=='bands'&&reps>base+4){reps=base;kg+=1}}}}}
+if(e.category!=='cardio'){reps=l[0].reps;
+const[lo,hi]=RANGES[c.style]||[reps,reps+1],pas=PAS[e.equipment];
+if(l.every(s=>s.success)){
+if(kg&&pas&&reps>=hi){reps=lo;kg+=pas}
+else reps+=sec?5:1}}}}
 return{e,reps,kg,bands}};
+const RANGES={strength:[6,10],conditioning:[10,15],hybrid:[10,15],calisthenics:[8,12]};
+const PAS={bands:5,dumbbells:1,machines:2};
 const dispo=()=>ex.filter(e=>mat.includes(e.equipment)&&(c.style!=='calisthenics'||['bodyweight','pullup_bar'].includes(e.equipment))&&(c.style!=='strength'||e.unit==='reps'));
 function genere(){
 const d=dispo(),tire=cat=>{const l=d.filter(e=>e.category===cat&&!seance.some(x=>x.e.id===e.id));return l.length?ligne(l[Math.floor(Math.random()*l.length)]):null};
