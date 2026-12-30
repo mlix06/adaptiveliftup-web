@@ -6,7 +6,7 @@ async function rapport(){
 const depuis=new Date();depuis.setDate(depuis.getDate()-28);
 const[W,X]=await Promise.all([
  db.from('workouts').select('id,done_at,workout_sets(exercise_id,reps,weight,success)').gte('done_at',depuis.toISOString()).order('done_at'),
- db.from('exercises').select('id,name_fr,name_en,category')]);
+ db.from('exercises').select('id,name_fr,name_en,category,equipment,unit')]);
 if(W.error||X.error)return msg((W.error||X.error).message);
 if(page!=='report')return;
 const w=W.data,ex=X.data,nom=id=>{const e=ex.find(e=>e.id===id);return e?e['name_'+lang]:'?'},cat=id=>(ex.find(e=>e.id===id)||{}).category;
