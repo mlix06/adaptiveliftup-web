@@ -9,7 +9,7 @@ const lit=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){ret
 function bip(f=900){if(!ctx)return;const o=ctx.createOscillator();o.frequency.value=f;o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.25)}
 async function seances(){
 document.body.classList.remove('joue');
-const[E,W,TG]=await Promise.all([db.from('exercises').select('*').order('id'),db.from('workouts').select('*,workout_sets(exercise_id,reps,weight,success,bands)').order('done_at',{ascending:false}).limit(30),db.from('exercise_targets').select('*')]);
+const[E,W,TG]=await Promise.all([db.from('exercises').select('*').order('id'),db.from('workouts').select('*,workout_sets(exercise_id,reps,weight,success,bands,rir)').order('done_at',{ascending:false}).limit(30),db.from('exercise_targets').select('*')]);
 const err=E.error||W.error||TG.error;if(err)return msg(err.message);
 const ex=E.data,hist=W.data,cibles=TG.data||[],nom=e=>e['name_'+lang];
 let mat=lit('mat',['bodyweight']),c=lit('choix',{style:'strength',zone:'full',minutes:20,format:'classic'}),pool=[];
@@ -23,8 +23,10 @@ if(cible&&(!w||new Date(cible.updated_at)>new Date(w.done_at))){reps=cible.reps;
 else{if(w){const l=w.workout_sets.filter(s=>s.exercise_id===e.id);kg=+l[0].weight;bands=l[0].bands||'';
 if(e.category!=='cardio'){reps=l[0].reps;
 const[lo,hi]=RANGES[c.style]||[reps,reps+1],pas=PAS[e.equipment];
+const rirs=l.map(x=>x.rir).filter(v=>v!=null),avgRir=rirs.length?rirs.reduce((a,b)=>a+b,0)/rirs.length:null;
 if(l.every(s=>s.success)){
-if(kg&&pas&&reps>=hi){reps=lo;kg+=pas}
+if(avgRir!==null&&avgRir>=3&&pas&&!sec){kg+=pas;reps=Math.round((lo+hi)/2)}
+else if(kg&&pas&&reps>=hi){reps=lo;kg+=pas}
 else reps+=sec?5:1}}}}
 return{e,reps,kg,bands}};
 const RANGES={strength:[6,10],conditioning:[10,15],hybrid:[10,15],calisthenics:[8,12]};
