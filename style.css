@@ -41,3 +41,6 @@ nav:not(:empty)~main{margin-left:calc(230px + max(0px,(100% - 1090px)/2));margin
 .joue nav~main{margin:0 auto!important}}
 .filtres{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
 .rir{display:flex;gap:8px;margin:8px 0}.rir button{min-height:48px}
+#vue details.carte summary{padding:4px 0}
+#vue details.carte ul{margin:8px 0;padding-left:20px}
+#vue details.carte li{margin:4px 0}
