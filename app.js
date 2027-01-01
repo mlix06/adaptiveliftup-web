@@ -20,10 +20,21 @@ async function profil(){
 const{data,error}=await db.from('profiles').select('*').eq('id',user.id).maybeSingle();
 if(error)return msg(error.message);
 if(data)langue(data.language);
-$('vue').innerHTML=`<h2>${t('profile')}</h2>`+champ('firstname','text')+champ('lastname','text')+champ('birthdate','date')+choix('sex',['male','female'])+choix('level',['beginner','intermediate','advanced'])+choix('goal',['solid_powerful','weight_loss','muscle_gain','strength','endurance','recomposition','maintenance'])+`<label>${t('language')}<select id="language"><option value="fr">Français</option><option value="en">English</option></select></label><button class="go" id="save">${t('save')}</button><button id="out">${t('signout')}</button>`;
+$('vue').innerHTML=`<h2>${t('profile')}</h2>`+champ('firstname','text')+champ('lastname','text')+champ('birthdate','date')+choix('sex',['male','female'])+choix('level',['beginner','intermediate','advanced'])+choix('goal',['solid_powerful','weight_loss','muscle_gain','strength','endurance','recomposition','maintenance'])+`<label>${t('language')}<select id="language"><option value="fr">Français</option><option value="en">English</option></select></label><button class="go" id="save">${t('save')}</button><button id="exp">${t('export')}</button><button id="out">${t('signout')}</button>`;
 CH.forEach(k=>$(k).value=(data&&data[k])||(k==='language'?lang:''));
 $('save').onclick=async()=>{const row={id:user.id};CH.forEach(k=>row[k]=$(k).value||null);
 const{error}=await db.from('profiles').upsert(row);if(error)return msg(error.message);langue(row.language);menu();await profil();msg(t('saved'))};
+$('exp').onclick=async()=>{$('exp').disabled=true;msg(t('exporting'));
+const[p,m,w,c]=await Promise.all([
+ db.from('profiles').select('*').eq('id',user.id).maybeSingle(),
+ db.from('measurements').select('*').order('measured_at'),
+ db.from('workouts').select('*,workout_sets(*)').order('done_at'),
+ db.from('exercise_targets').select('*,exercises(name_fr,name_en)')]);
+$('exp').disabled=false;
+const err=p.error||m.error||w.error||c.error;if(err)return msg(err.message);
+const paquet={exporte_le:new Date().toISOString(),profil:p.data,mensurations:m.data,seances:w.data,objectifs:c.data};
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(paquet,null,2)],{type:'application/json'}));
+a.download=`adaptiveliftup-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(a.href);msg(t('exported'))};
 $('out').onclick=()=>db.auth.signOut()}
 let vu;
 db.auth.onAuthStateChange((ev,session)=>setTimeout(()=>{
