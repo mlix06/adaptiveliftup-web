@@ -28,7 +28,7 @@ if(l.every(s=>s.success)){
 if(avgRir!==null&&avgRir>=3&&pas&&!sec){kg+=pas;reps=Math.round((lo+hi)/2)}
 else if(kg&&pas&&reps>=hi){reps=lo;kg+=pas}
 else reps+=sec?5:1}}}}
-return{e,reps,kg,bands}};
+return{e,reps,kg,bands,series:{strength:4,calisthenics:3}[c.style]||3,rest:{strength:90,conditioning:45,hybrid:45,calisthenics:60}[c.style]||60}};
 const RANGES={strength:[6,10],conditioning:[10,15],hybrid:[10,15],calisthenics:[8,12]};
 const PAS={bands:5,dumbbells:1,machines:2};
 const dispo=()=>ex.filter(e=>mat.includes(e.equipment)&&(c.style!=='calisthenics'||['bodyweight','pullup_bar'].includes(e.equipment))&&(c.style!=='strength'||e.unit==='reps'));
@@ -52,7 +52,7 @@ $('vue').innerHTML=(favs.length?`<div class="carte"><b>${t('favorites')}</b>`+fa
 +(deloadOk?`<div class="carte"><label><input type="checkbox" id="dl" ${c.deload?'checked':''}> ${t('deload')} — ${t('deload_half')}</label></div>`:'')
 +`<h2>${t('sessions')}</h2><div class="carte">${liste('style',Object.keys(DEF))}${liste('zone',Object.keys(ZONES))}${liste('minutes',[10,20,30,45],o=>o)}${liste('format',['emom','amrap','tabata','circuit','classic'])}${c.format==='emom'?liste('emomMin',[1,2,3,5],o=>o+' min'):''}<details><summary>${t('equip')}</summary>${EQ.map(k=>`<label><input type="checkbox" value="${k}" ${mat.includes(k)?'checked':''}> ${t(k)}</label>`).join('')}</details><button class="go" id="gen">${t('gen')}</button></div>`
 +`<h3>${t('mine')}</h3>`+(seance.length?'':`<p><small>${t('from_scratch')}</small></p>`)
-+seance.map((l,i)=>`<div class="l"><b>${nom(l.e)}</b> — ${l.reps}${u(l.e)}${['dumbbells','machines'].includes(l.e.equipment)?`<label>${t('kg')}<input type="number" min="0" step="0.5" data-kg="${i}" value="${l.kg}"></label>`:''}${l.e.equipment==='bands'?puces(l,i):''}${media(l.e)}<button data-up="${i}" ${i===0?'disabled':''}>↑</button><button data-dn="${i}" ${i===seance.length-1?'disabled':''}>↓</button><button data-rm="${i}">${t('remove')}</button>${seance.length>1?`<button data-sw="${i}">${t('swap')}</button>`:''}</div>`).join('')
++seance.map((l,i)=>`<div class="l"><b>${nom(l.e)}</b><div class="champs"><label>${t('sets')}<input type="number" min="1" max="12" data-series="${i}" value="${l.series||4}"></label><label>${t('reps')}${u(l.e)}<input type="number" min="1" max="300" data-reps="${i}" value="${l.reps}"></label>${['dumbbells','machines'].includes(l.e.equipment)?`<label>${t('kg')}<input type="number" min="0" step="0.5" data-kg="${i}" value="${l.kg}"></label>`:''}${c.format!=='emom'?`<label>${t('rest')} (s)<input type="number" min="0" step="5" data-rest="${i}" value="${l.rest||60}"></label>`:''}</div>${l.e.equipment==='bands'?puces(l,i):''}${media(l.e)}<button data-up="${i}" ${i===0?'disabled':''}>↑</button><button data-dn="${i}" ${i===seance.length-1?'disabled':''}>↓</button><button data-rm="${i}">${t('remove')}</button>${seance.length>1?`<button data-sw="${i}">${t('swap')}</button>`:''}</div>`).join('')
 +`<div class="carte"><button id="ajBtn">${ajoutOuvert?'✕ '+t('cancel'):'+ '+t('add1')}</button>`+(ajoutOuvert?`<label>${t('search')}<input id="ajQ" type="search" value="${esc(ajoutQ)}"></label><div id="ajListe"></div>`:'')+`</div>`
 +(seance.length?`<p><small>${t('warm')} ${t('auto')}</small></p><button class="go" id="go">${t('start')}</button><button id="fav">⭐ ${t('save_fav')}</button>`:'')
 +`<h3>${t('history')}</h3>`+(hist.length?hist.map(w=>`<div class="l"><b>${new Date(w.done_at).toLocaleDateString(lang)}</b> ${w.style?`${t(w.style)}, ${t(w.zone)}, ${w.minutes} min`:''}<br><small>${w.workout_sets.filter(s=>s.success).length} / ${w.workout_sets.length} ${t('sets').toLowerCase()}</small></div>`).join(''):`<p>${t('nohist')}</p>`);
@@ -65,11 +65,11 @@ if($('fav'))$('fav').onclick=async()=>{
 if(favs.length>=7)return msg(t('fav_full'));
 const titre=prompt(t('fav_name'));if(!titre)return;
 const{error}=await db.from('favorites').insert({title:titre,style:c.style,zone:c.zone,format:c.format,minutes:c.minutes,emom_min:c.emomMin||1,
-exercises:seance.map(l=>({id:l.e.id,reps:l.reps,kg:l.kg,bands:l.bands||null}))});
+exercises:seance.map(l=>({id:l.e.id,reps:l.reps,kg:l.kg,bands:l.bands||null,series:l.series||4,rest:l.rest||60}))});
 if(error)return msg(error.message);msg();seances()};
 q('[data-lf]').forEach(b=>b.onclick=()=>{
 const f=favs.find(x=>x.id==b.dataset.lf);
-const chargee=f.exercises.map(x=>{const e=ex.find(e=>e.id===x.id);return e&&{e,reps:x.reps,kg:x.kg,bands:x.bands}}).filter(Boolean);
+const chargee=f.exercises.map(x=>{const e=ex.find(e=>e.id===x.id);return e&&{e,reps:x.reps,kg:x.kg,bands:x.bands,series:x.series||4,rest:x.rest||60}}).filter(Boolean);
 if(!chargee.length)return msg(t('fav_gone'));
 Object.assign(c,{style:f.style,zone:f.zone,format:f.format,minutes:f.minutes,emomMin:f.emom_min||1});
 joue({...c},chargee,hist)});
@@ -84,18 +84,25 @@ $('ajListe').innerHTML=r.map(e=>`<div class="l"><b>${esc(nom(e))}</b><br><small>
 document.querySelectorAll('[data-ajd]').forEach(b=>b.onclick=()=>{const e=ex.find(x=>x.id==b.dataset.ajd);seance.push(ligne(e));ajoutOuvert=false;dessine()})};
 if($('ajQ')){$('ajQ').oninput=()=>{ajoutQ=$('ajQ').value;renderAjout()};renderAjout()}
 q('[data-kg]').forEach(i=>i.onchange=()=>seance[i.dataset.kg].kg=Math.max(0,+i.value||0));
+q('[data-series]').forEach(i=>i.onchange=()=>{seance[i.dataset.series].series=Math.min(12,Math.max(1,Math.round(+i.value)||1));i.value=seance[i.dataset.series].series});
+q('[data-reps]').forEach(i=>i.onchange=()=>{seance[i.dataset.reps].reps=Math.max(1,Math.round(+i.value)||1);i.value=seance[i.dataset.reps].reps});
+q('[data-rest]').forEach(i=>i.onchange=()=>seance[i.dataset.rest].rest=Math.max(0,Math.round(+i.value)||0));
 q('[data-b]').forEach(b=>b.onclick=()=>{b.classList.toggle('go');const i=b.dataset.b,v=[...q(`[data-b="${i}"].go`)].map(x=>+x.dataset.v);seance[i].bands=v.join('+');seance[i].kg=v.reduce((a,x)=>a+x,0);const y=scrollY;dessine();scrollTo(0,y)});
 q('[data-sw]').forEach(b=>b.onclick=()=>{const old=seance[b.dataset.sw],l=dispo().filter(e=>e.category===old.e.category&&!seance.some(x=>x.e.id===e.id));if(l.length){seance[b.dataset.sw]=ligne(l[Math.floor(Math.random()*l.length)]);dessine()}});
 if($('go'))$('go').onclick=()=>joue({...c},seance,hist)}
 dessine()}
 function plan(c,liste){
-const chaud=c.minutes<=10?2:5,calme=c.minutes<=10?2:3,main=(c.minutes-chaud-calme)*60*(c.deload?0.5:1),p=[{type:'warmup',secs:chaud*60}];
-const x=i=>liste[i%liste.length],w=(l,secs)=>p.push({type:'work',secs,...l}),r=secs=>p.push({type:'rest',secs});
-if(c.format==='emom'){const ivl=(c.emomMin||1)*60;for(let i=0;i<main/ivl;i++)w(x(i),ivl)}
-else if(c.format==='circuit')for(let i=0;i<main/60;i++){w(x(i),40);r(20)}
-else if(c.format==='tabata')for(let b=0;b<Math.max(1,Math.floor(main/240));b++)for(let i=0;i<8;i++){w(x(b*2+i%2),20);r(10)}
-else if(c.format==='classic'){const n=Math.max(1,Math.floor(main/120));for(let i=0;i<n;i++){w(liste[Math.floor(i*liste.length/n)],45);r(75)}}
-else p.push({type:'amrap',secs:main});
+const chaud=c.minutes<=10?2:5,calme=c.minutes<=10?2:3,dl=c.deload?0.5:1,p=[{type:'warmup',secs:chaud*60}];
+const w=(l,secs)=>p.push({type:'work',secs,...l}),r=secs=>p.push({type:'rest',secs});
+const serie=l=>Math.max(1,Math.round((l.series||4)*dl));
+if(c.format==='emom'){const ivl=(c.emomMin||1)*60,n=Math.max(...liste.map(serie));
+for(let i=0;i<n;i++)liste.forEach(l=>{if(i<serie(l))w(l,ivl)})}
+else if(c.format==='circuit'){const n=Math.max(...liste.map(serie));
+for(let i=0;i<n;i++)liste.forEach(l=>{if(i<serie(l)){w(l,40);r(l.rest||20)}})}
+else if(c.format==='classic')liste.forEach(l=>{for(let i=0;i<serie(l);i++){w(l,45);r(l.rest||90)}});
+else if(c.format==='tabata'){const main=(c.minutes-chaud-calme)*60*dl;
+for(let b=0;b<Math.max(1,Math.floor(main/240));b++)for(let i=0;i<8;i++){w(liste[(b*2+i%2)%liste.length],20);r(10)}}
+else{const main=(c.minutes-chaud-calme)*60*dl;p.push({type:'amrap',secs:main})}
 p.push({type:'cool',secs:calme*60});return p}
 function joue(c,liste,hist){
 const p=plan(c,liste),faites=[],nom=e=>e['name_'+lang];
