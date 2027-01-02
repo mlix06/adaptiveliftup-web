@@ -1,7 +1,7 @@
 const EQ=['bodyweight','dumbbells','bands','pullup_bar','machines'];
 const BANDES=[5,10,15,20,20,25,25];
-Object.assign(T.fr,{elastics:'Élastiques utilisés',style:'Style',zone:'Zone',duration:'Durée (min)',format:'Format',strength:'Force',conditioning:'Conditionnement',hybrid:'Hybride',calisthenics:'Calisthénie et isométrie',full:'Corps entier',upper:'Haut du corps',lower:'Bas du corps',push:'Push',pull:'Pull',legs:'Jambes',core:'Abdos',cardio:'Cardio',emom:'EMOM',amrap:'AMRAP',tabata:'Tabata',circuit:'Circuit',classic:'Séries classiques',category:'Catégorie',unit:'Mesure',seconds:'Secondes',gen:'Générer ma séance',swap:'Changer',warmup:'Échauffement',cool:'Retour au calme',rest:'Repos',next:'Ensuite',pause:'Pause',resume:'Reprendre',skip:'Passer',round:'+1 tour',rounds:'tours',empty:'Aucun exercice ne correspond : ajoute du matériel ou change de zone.',auto:'Chaque série est comptée réussie, sauf si tu touches « Ratée ».',warmtxt:'Marche ou trottine, mobilise épaules, hanches et poignets, puis fais quelques répétitions faciles des exercices prévus.',cooltxt:'Respire calmement et étire doucement les muscles travaillés.',deload:'Semaine de décharge',deload_half:'séries réduites de moitié'});
-Object.assign(T.en,{elastics:'Bands used',style:'Style',zone:'Area',duration:'Duration (min)',format:'Format',strength:'Strength',conditioning:'Conditioning',hybrid:'Hybrid',calisthenics:'Calisthenics and isometrics',full:'Full body',upper:'Upper body',lower:'Lower body',push:'Push',pull:'Pull',legs:'Legs',core:'Core',cardio:'Cardio',emom:'EMOM',amrap:'AMRAP',tabata:'Tabata',circuit:'Circuit',classic:'Classic sets',category:'Category',unit:'Measure',seconds:'Seconds',gen:'Generate my workout',swap:'Swap',warmup:'Warm-up',cool:'Cool-down',rest:'Rest',next:'Next',pause:'Pause',resume:'Resume',skip:'Skip',round:'+1 round',rounds:'rounds',empty:'No matching exercise: add equipment or change area.',auto:'Each set counts as done unless you tap “Missed”.',warmtxt:'Walk or jog, mobilise shoulders, hips and wrists, then do a few easy reps of the planned exercises.',cooltxt:'Breathe calmly and gently stretch the muscles you used.',deload:'Deload week',deload_half:'sets cut in half'});
+Object.assign(T.fr,{elastics:'Élastiques utilisés',style:'Style',zone:'Zone',duration:'Durée (min)',format:'Format',strength:'Force',conditioning:'Conditionnement',hybrid:'Hybride',calisthenics:'Calisthénie et isométrie',full:'Corps entier',upper:'Haut du corps',lower:'Bas du corps',push:'Push',pull:'Pull',legs:'Jambes',core:'Abdos',cardio:'Cardio',emom:'EMOM',amrap:'AMRAP',tabata:'Tabata',circuit:'Circuit',classic:'Séries classiques',category:'Catégorie',unit:'Mesure',seconds:'Secondes',gen:'Générer ma séance',swap:'Changer',warmup:'Échauffement',cool:'Retour au calme',rest:'Repos',next:'Ensuite',pause:'Pause',resume:'Reprendre',skip:'Passer',round:'+1 tour',rounds:'tours',empty:'Aucun exercice ne correspond : ajoute du matériel ou change de zone.',auto:'Chaque série est comptée réussie, sauf si tu touches « Ratée ».',warmtxt:'Marche ou trottine, mobilise épaules, hanches et poignets, puis fais quelques répétitions faciles des exercices prévus.',cooltxt:'Respire calmement et étire doucement les muscles travaillés.',deload:'Semaine de décharge',deload_half:'séries réduites de moitié',favorites:'Mes séances favorites',launch:'Lancer',save_fav:'Enregistrer comme favorite',fav_full:'7 favorites maximum : supprimes-en une avant d’en ajouter.',fav_name:'Nom de cette séance favorite :',fav_gone:'Un ou plusieurs exercices de cette favorite ont été supprimés du catalogue.',emomMin:'Intervalle EMOM'});
+Object.assign(T.en,{elastics:'Bands used',style:'Style',zone:'Area',duration:'Duration (min)',format:'Format',strength:'Strength',conditioning:'Conditioning',hybrid:'Hybrid',calisthenics:'Calisthenics and isometrics',full:'Full body',upper:'Upper body',lower:'Lower body',push:'Push',pull:'Pull',legs:'Legs',core:'Core',cardio:'Cardio',emom:'EMOM',amrap:'AMRAP',tabata:'Tabata',circuit:'Circuit',classic:'Classic sets',category:'Category',unit:'Measure',seconds:'Seconds',gen:'Generate my workout',swap:'Swap',warmup:'Warm-up',cool:'Cool-down',rest:'Rest',next:'Next',pause:'Pause',resume:'Resume',skip:'Skip',round:'+1 round',rounds:'rounds',empty:'No matching exercise: add equipment or change area.',auto:'Each set counts as done unless you tap “Missed”.',warmtxt:'Walk or jog, mobilise shoulders, hips and wrists, then do a few easy reps of the planned exercises.',cooltxt:'Breathe calmly and gently stretch the muscles you used.',deload:'Deload week',deload_half:'sets cut in half',favorites:'My favorite workouts',launch:'Launch',save_fav:'Save as favorite',fav_full:'7 favorites maximum: remove one before adding another.',fav_name:'Name this favorite workout:',fav_gone:'One or more exercises in this favorite were removed from the catalogue.',emomMin:'EMOM interval'});
 const ZONES={full:['push','legs','pull','core'],upper:['push','pull'],lower:['legs'],push:['push'],pull:['pull'],legs:['legs'],core:['core']};
 const DEF={strength:'classic',conditioning:'emom',hybrid:'circuit',calisthenics:'emom'};
 let seance=[],timer,ctx;
@@ -9,10 +9,10 @@ const lit=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){ret
 function bip(f=900){if(!ctx)return;const o=ctx.createOscillator();o.frequency.value=f;o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.25)}
 async function seances(){
 document.body.classList.remove('joue');
-const[E,W,TG]=await Promise.all([db.from('exercises').select('*').order('id'),db.from('workouts').select('*,workout_sets(exercise_id,reps,weight,success,bands,rir)').order('done_at',{ascending:false}).limit(30),db.from('exercise_targets').select('*')]);
-const err=E.error||W.error||TG.error;if(err)return msg(err.message);
-const ex=E.data,hist=W.data,cibles=TG.data||[],nom=e=>e['name_'+lang];
-let mat=lit('mat',['bodyweight']),c=lit('choix',{style:'strength',zone:'full',minutes:20,format:'classic',deload:false}),pool=[];
+const[E,W,TG,FV]=await Promise.all([db.from('exercises').select('*').order('id'),db.from('workouts').select('*,workout_sets(exercise_id,reps,weight,success,bands,rir)').order('done_at',{ascending:false}).limit(30),db.from('exercise_targets').select('*'),db.from('favorites').select('*').order('created_at')]);
+const err=E.error||W.error||TG.error||FV.error;if(err)return msg(err.message);
+const ex=E.data,hist=W.data,cibles=TG.data||[],favs=FV.data||[],nom=e=>e['name_'+lang];
+let mat=lit('mat',['bodyweight']),c=lit('choix',{style:'strength',zone:'full',minutes:20,format:'classic',deload:false,emomMin:1}),pool=[];
 const u=e=>e.unit==='seconds'?' s':' ×';
 const ligne=e=>{
 const sec=e.unit==='seconds',base=sec?(e.category==='cardio'?40:30):({strength:7,calisthenics:8}[c.style]||12);
@@ -46,16 +46,30 @@ function dessine(){
 const semH=[...new Set(hist.map(w=>semaine(w.done_at)))].sort();
 const volH=semH.map(s=>hist.filter(w=>semaine(w.done_at)===s).reduce((a,x)=>a+x.workout_sets.reduce((b,st)=>b+(st.success?st.reps*(st.weight||1):0),0),0));
 const deloadOk=volH.length>=4&&volH.slice(-4).every((v,i,a)=>i===0||v>=a[i-1]*0.92);
-$('vue').innerHTML=(deloadOk?`<div class="carte"><label><input type="checkbox" id="dl" ${c.deload?'checked':''}> ${t('deload')} — ${t('deload_half')}</label></div>`:'')
-+`<h2>${t('sessions')}</h2><div class="carte">${liste('style',Object.keys(DEF))}${liste('zone',Object.keys(ZONES))}${liste('minutes',[10,20,30,45],o=>o)}${liste('format',['emom','amrap','tabata','circuit','classic'])}<details><summary>${t('equip')}</summary>${EQ.map(k=>`<label><input type="checkbox" value="${k}" ${mat.includes(k)?'checked':''}> ${t(k)}</label>`).join('')}</details><button class="go" id="gen">${t('gen')}</button></div>`
+$('vue').innerHTML=(favs.length?`<div class="carte"><b>${t('favorites')}</b>`+favs.map(f=>`<div class="l"><b>${esc(f.title)}</b><br><small>${t(f.style)}, ${t(f.zone)}, ${f.minutes} min</small><br><button data-lf="${f.id}">${t('launch')}</button><button data-df="${f.id}">${t('del')}</button></div>`).join('')+`</div>`:'')
++(deloadOk?`<div class="carte"><label><input type="checkbox" id="dl" ${c.deload?'checked':''}> ${t('deload')} — ${t('deload_half')}</label></div>`:'')
++`<h2>${t('sessions')}</h2><div class="carte">${liste('style',Object.keys(DEF))}${liste('zone',Object.keys(ZONES))}${liste('minutes',[10,20,30,45],o=>o)}${liste('format',['emom','amrap','tabata','circuit','classic'])}${c.format==='emom'?liste('emomMin',[1,2,3,5],o=>o+' min'):''}<details><summary>${t('equip')}</summary>${EQ.map(k=>`<label><input type="checkbox" value="${k}" ${mat.includes(k)?'checked':''}> ${t(k)}</label>`).join('')}</details><button class="go" id="gen">${t('gen')}</button></div>`
 +seance.map((l,i)=>`<div class="l"><b>${nom(l.e)}</b> — ${l.reps}${u(l.e)}${['dumbbells','machines'].includes(l.e.equipment)?`<label>${t('kg')}<input type="number" min="0" step="0.5" data-kg="${i}" value="${l.kg}"></label>`:''}${l.e.equipment==='bands'?puces(l,i):''}${media(l.e)}<button data-sw="${i}">${t('swap')}</button></div>`).join('')
-+(seance.length?`<p><small>${t('warm')} ${t('auto')}</small></p><button class="go" id="go">${t('start')}</button>`:'')
++(seance.length?`<p><small>${t('warm')} ${t('auto')}</small></p><button class="go" id="go">${t('start')}</button><button id="fav">⭐ ${t('save_fav')}</button>`:'')
 +`<h3>${t('history')}</h3>`+(hist.length?hist.map(w=>`<div class="l"><b>${new Date(w.done_at).toLocaleDateString(lang)}</b> ${w.style?`${t(w.style)}, ${t(w.zone)}, ${w.minutes} min`:''}<br><small>${w.workout_sets.filter(s=>s.success).length} / ${w.workout_sets.length} ${t('sets').toLowerCase()}</small></div>`).join(''):`<p>${t('nohist')}</p>`);
 const q=s=>document.querySelectorAll(s);
-q('[data-c]').forEach(s=>s.onchange=()=>{const k=s.dataset.c;c[k]=k==='minutes'?+s.value:s.value;if(k==='style')c.format=DEF[c.style];localStorage.setItem('choix',JSON.stringify(c));seance=[];msg();dessine()});
+q('[data-c]').forEach(s=>s.onchange=()=>{const k=s.dataset.c;c[k]=(k==='minutes'||k==='emomMin')?+s.value:s.value;if(k==='style')c.format=DEF[c.style];localStorage.setItem('choix',JSON.stringify(c));seance=[];msg();dessine()});
 q('details input[type=checkbox]').forEach(x=>x.onchange=()=>{mat=[...q('details input[type=checkbox]:checked')].map(y=>y.value);localStorage.setItem('mat',JSON.stringify(mat))});
 if($('dl'))$('dl').onchange=()=>{c.deload=$('dl').checked;localStorage.setItem('choix',JSON.stringify(c))};
 $('gen').onclick=()=>{msg();genere()};
+if($('fav'))$('fav').onclick=async()=>{
+if(favs.length>=7)return msg(t('fav_full'));
+const titre=prompt(t('fav_name'));if(!titre)return;
+const{error}=await db.from('favorites').insert({title:titre,style:c.style,zone:c.zone,format:c.format,minutes:c.minutes,emom_min:c.emomMin||1,
+exercises:seance.map(l=>({id:l.e.id,reps:l.reps,kg:l.kg,bands:l.bands||null}))});
+if(error)return msg(error.message);msg();seances()};
+q('[data-lf]').forEach(b=>b.onclick=()=>{
+const f=favs.find(x=>x.id==b.dataset.lf);
+const chargee=f.exercises.map(x=>{const e=ex.find(e=>e.id===x.id);return e&&{e,reps:x.reps,kg:x.kg,bands:x.bands}}).filter(Boolean);
+if(!chargee.length)return msg(t('fav_gone'));
+Object.assign(c,{style:f.style,zone:f.zone,format:f.format,minutes:f.minutes,emomMin:f.emom_min||1});
+joue({...c},chargee,hist)});
+q('[data-df]').forEach(b=>b.onclick=async()=>{const{error}=await db.from('favorites').delete().eq('id',b.dataset.df);if(error)return msg(error.message);msg();seances()});
 q('[data-kg]').forEach(i=>i.onchange=()=>seance[i.dataset.kg].kg=Math.max(0,+i.value||0));
 q('[data-b]').forEach(b=>b.onclick=()=>{b.classList.toggle('go');const i=b.dataset.b,v=[...q(`[data-b="${i}"].go`)].map(x=>+x.dataset.v);seance[i].bands=v.join('+');seance[i].kg=v.reduce((a,x)=>a+x,0);const y=scrollY;dessine();scrollTo(0,y)});
 q('[data-sw]').forEach(b=>b.onclick=()=>{const old=seance[b.dataset.sw],l=dispo().filter(e=>e.category===old.e.category&&!seance.some(x=>x.e.id===e.id));if(l.length){seance[b.dataset.sw]=ligne(l[Math.floor(Math.random()*l.length)]);dessine()}});
@@ -64,7 +78,7 @@ dessine()}
 function plan(c,liste){
 const chaud=c.minutes<=10?2:5,calme=c.minutes<=10?2:3,main=(c.minutes-chaud-calme)*60*(c.deload?0.5:1),p=[{type:'warmup',secs:chaud*60}];
 const x=i=>liste[i%liste.length],w=(l,secs)=>p.push({type:'work',secs,...l}),r=secs=>p.push({type:'rest',secs});
-if(c.format==='emom')for(let i=0;i<main/60;i++)w(x(i),60);
+if(c.format==='emom'){const ivl=(c.emomMin||1)*60;for(let i=0;i<main/ivl;i++)w(x(i),ivl)}
 else if(c.format==='circuit')for(let i=0;i<main/60;i++){w(x(i),40);r(20)}
 else if(c.format==='tabata')for(let b=0;b<Math.max(1,Math.floor(main/240));b++)for(let i=0;i<8;i++){w(x(b*2+i%2),20);r(10)}
 else if(c.format==='classic'){const n=Math.max(1,Math.floor(main/120));for(let i=0;i<n;i++){w(liste[Math.floor(i*liste.length/n)],45);r(75)}}
