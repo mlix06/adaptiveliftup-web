@@ -47,3 +47,5 @@ nav:not(:empty)~main{margin-left:calc(230px + max(0px,(100% - 1090px)/2));margin
 .l .champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:8px 0}
 .l .champs label{margin:0;font-size:.8rem}
 .l .champs input{margin-top:2px}
+.l ol{margin:8px 0;padding-left:20px}
+.l ol li{margin:2px 0;font-size:.85rem}
